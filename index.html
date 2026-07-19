@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>Earnings Terminal</title>
+
+<!-- PWA / Add-to-Home-Screen: makes it launch full-screen with its own icon on iPhone -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Revenue">
+<meta name="theme-color" content="#0A0E14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230A0E14'/%3E%3Cpath d='M32 118 L70 92 L100 106 L148 52' fill='none' stroke='%232FD98A' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='148' cy='52' r='10' fill='%23F5B841'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230A0E14'/%3E%3Cpath d='M32 118 L70 92 L100 106 L148 52' fill='none' stroke='%232FD98A' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='148' cy='52' r='10' fill='%23F5B841'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:        #0A0E14;
+    --bg-grad:   #0C1219;
+    --panel:     #121A24;
+    --panel-2:   #16202C;
+    --line:      #1F2B3A;
+    --line-soft: #172230;
+    --text:      #E6EDF3;
+    --muted:     #7D8A9C;
+    --muted-2:   #55627A;
+    --gain:      #2FD98A;
+    --gain-dim:  rgba(47,217,138,.14);
+    --loss:      #FF5C6C;
+    --loss-dim:  rgba(255,92,108,.14);
+    --accent:    #F5B841;
+    --accent-dim:rgba(245,184,65,.14);
+    --shadow:    0 24px 60px -20px rgba(0,0,0,.7);
+    --radius:    16px;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#EEF1F6; --bg-grad:#E7ECF3; --panel:#FFFFFF; --panel-2:#F5F7FB;
+      --line:#DCE2EC; --line-soft:#E7ECF3; --text:#0F1720; --muted:#5A6779;
+      --muted-2:#8B97A8; --gain:#12A85E; --gain-dim:rgba(18,168,94,.12);
+      --loss:#E03A4C; --loss-dim:rgba(224,58,76,.10);
+      --accent:#C98A0E; --accent-dim:rgba(201,138,14,.14);
+      --shadow:0 20px 50px -24px rgba(20,30,50,.28);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#0A0E14; --bg-grad:#0C1219; --panel:#121A24; --panel-2:#16202C;
+    --line:#1F2B3A; --line-soft:#172230; --text:#E6EDF3; --muted:#7D8A9C;
+    --muted-2:#55627A; --gain:#2FD98A; --gain-dim:rgba(47,217,138,.14);
+    --loss:#FF5C6C; --loss-dim:rgba(255,92,108,.14); --accent:#F5B841;
+    --accent-dim:rgba(245,184,65,.14); --shadow:0 24px 60px -20px rgba(0,0,0,.7);
+  }
+  :root[data-theme="light"] {
+    --bg:#EEF1F6; --bg-grad:#E7ECF3; --panel:#FFFFFF; --panel-2:#F5F7FB;
+    --line:#DCE2EC; --line-soft:#E7ECF3; --text:#0F1720; --muted:#5A6779;
+    --muted-2:#8B97A8; --gain:#12A85E; --gain-dim:rgba(18,168,94,.12);
+    --loss:#E03A4C; --loss-dim:rgba(224,58,76,.10); --accent:#C98A0E;
+    --accent-dim:rgba(201,138,14,.14); --shadow:0 20px 50px -24px rgba(20,30,50,.28);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--sans);
+    background:
+      radial-gradient(1200px 600px at 80% -10%, var(--accent-dim), transparent 60%),
+      linear-gradient(180deg, var(--bg-grad), var(--bg) 40%);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: .13em; color: var(--muted); font-weight: 600; }
+
+  /* ---------- ticker tape ---------- */
+  .tape {
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel) 55%, transparent);
+    overflow: hidden; white-space: nowrap; position: relative;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  .tape-track { display: inline-block; padding: 9px 0; animation: marquee 38s linear infinite; }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .tape:hover .tape-track { animation-play-state: paused; }
+  .tape-item { display: inline-flex; align-items: baseline; gap: 8px; padding: 0 22px; border-right: 1px solid var(--line-soft); }
+  .tape-item .t-sym { font-family: var(--sans); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  .tape-item .t-val { font-size: 12.5px; }
+  .tape-item .t-chg { font-size: 11.5px; }
+
+  /* ---------- shell ---------- */
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 20px 56px; }
+
+  header.top { display: flex; align-items: center; gap: 14px; padding: 22px 2px 20px; }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .brand .mark {
+    width: 42px; height: 42px; border-radius: 12px; flex: none;
+    background: linear-gradient(150deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line);
+    display: grid; place-items: center; box-shadow: var(--shadow);
+  }
+  .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: .02em; line-height: 1; }
+  .brand .sub { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+  .chip-sym { font-family: var(--mono); font-size: 11px; color: var(--accent); background: var(--accent-dim);
+              padding: 2px 7px; border-radius: 5px; font-weight: 700; letter-spacing: .02em; }
+  .spacer { flex: 1; }
+
+  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted);
+          font-weight: 600; letter-spacing: .04em; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gain);
+         box-shadow: 0 0 0 0 var(--gain); animation: pulse 2.4s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gain) 70%,transparent);}
+                     70%{box-shadow:0 0 0 9px transparent;} 100%{box-shadow:0 0 0 0 transparent;} }
+  .live.stale .dot { background: var(--muted-2); animation: none; }
+
+  .iconbtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line);
+             background: var(--panel); color: var(--muted); cursor: pointer; display: grid; place-items: center;
+             transition: .16s; }
+  .iconbtn:hover { color: var(--text); border-color: var(--muted-2); background: var(--panel-2); }
+  .iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .iconbtn svg { width: 18px; height: 18px; }
+  .iconbtn.spin svg { animation: spin .8s linear; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; background: linear-gradient(180deg, var(--panel), var(--panel-2));
+          border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .hero-top { position: relative; z-index: 2; padding: 26px 28px 8px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 26px; }
+  .hero-price { display: flex; align-items: baseline; gap: 4px; }
+  .hero-price .cur { font-size: 26px; color: var(--muted); font-family: var(--mono); align-self: flex-start; margin-top: 8px; }
+  .hero-price .big { font-size: clamp(44px, 9vw, 82px); font-weight: 700; line-height: .92; }
+  .hero-meta { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+  .change { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 700;
+            font-size: 17px; padding: 6px 12px; border-radius: 9px; width: fit-content; }
+  .change.up { color: var(--gain); background: var(--gain-dim); }
+  .change.down { color: var(--loss); background: var(--loss-dim); }
+  .change .arw { font-size: 15px; }
+  .change-sub { font-size: 12px; color: var(--muted); letter-spacing: .02em; padding-left: 2px; }
+  .change-sub b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+
+  .range-tabs { display: flex; gap: 4px; position: relative; z-index: 2; padding: 6px 22px 0; }
+  .range-tabs button { font-family: var(--mono); font-size: 11.5px; font-weight: 500; color: var(--muted);
+     background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 5px 11px; cursor: pointer; transition: .14s; }
+  .range-tabs button:hover { color: var(--text); }
+  .range-tabs button.active { color: var(--bg); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  :root[data-theme="dark"] .range-tabs button.active, :root:not([data-theme="light"]) .range-tabs button.active { color: #0A0E14; }
+
+  /* goals & motivation */
+  .goal-strip { padding: 14px 22px 2px; }
+  .goal-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+  .goal-head .g-label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; }
+  .goal-head .g-pct { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
+  .goal-track { height: 9px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+  .goal-fill { height: 100%; width: 0; background: var(--gain); border-radius: 6px; transition: width .6s ease; }
+  .goal-fill.hit { background: var(--accent); }
+  .goal-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+  .goal-meta .up { color: var(--gain); } .goal-meta .down { color: var(--loss); }
+  .streak-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--accent);
+                 background: var(--accent-dim); padding: 2px 8px; border-radius: 5px; font-family: var(--mono); }
+  .toast-wrap { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+  .toast { background: var(--accent); color: #0A0E14; font-weight: 800; font-size: 14px; padding: 11px 22px; border-radius: 12px; box-shadow: var(--shadow); animation: toastIn .3s ease, toastOut .4s ease 2.7s forwards; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-14px) scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(-14px) scale(.9); } }
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; display: none; }
+  .insight-grid { margin: 0 !important; padding: 16px; }
+  .insight-grid .kpi { background: var(--panel-2); }
+
+  .chart-wrap { position: relative; height: 300px; margin-top: 4px; }
+  @media (max-width: 640px){ .chart-wrap { height: 230px; } }
+  canvas#mainChart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .cross-readout { position: absolute; z-index: 3; top: 10px; right: 16px; text-align: right; pointer-events: none;
+                   font-family: var(--mono); opacity: 0; transition: opacity .15s; }
+  .cross-readout.on { opacity: 1; }
+  .cross-readout .cr-v { font-size: 18px; font-weight: 700; }
+  .cross-readout .cr-d { font-size: 11px; color: var(--muted); }
+
+  /* ---------- KPI grid ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 16px; }
+  .kpi { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid var(--line);
+         border-radius: 14px; padding: 15px 16px 12px; position: relative; overflow: hidden; }
+  .kpi .label { display: flex; align-items: center; gap: 6px; }
+  .kpi .val { font-size: 25px; font-weight: 700; margin-top: 9px; line-height: 1; }
+  .kpi .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 8px; }
+  .kpi .delta { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+  .kpi .delta.up { color: var(--gain); } .kpi .delta.down { color: var(--loss); } .kpi .delta.flat { color: var(--muted); }
+  .kpi canvas { width: 78px; height: 30px; display: block; }
+  .kpi .subnote { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  /* ---------- positions table ---------- */
+  .panel { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid var(--line);
+           border-radius: var(--radius); margin-top: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .panel-head h2 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .panel-head .hint { font-size: 11px; color: var(--muted); }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 520px; }
+  th, td { text-align: right; padding: 11px 20px; font-size: 13px; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em;
+       border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr { border-bottom: 1px solid var(--line-soft); transition: background .12s; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+  tbody tr:last-child { border-bottom: none; }
+  td.period { font-family: var(--sans); font-weight: 600; color: var(--text); }
+  td.num { color: var(--text); }
+  .cell-chg { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-weight: 700; font-size: 12.5px; }
+  .cell-chg.up { color: var(--gain); } .cell-chg.down { color: var(--loss); } .cell-chg.flat { color: var(--muted); }
+  .bar { display: inline-block; height: 7px; border-radius: 3px; vertical-align: middle; min-width: 2px; }
+
+  /* flash on update */
+  .flash-up { animation: flashUp .9s ease-out; }
+  .flash-down { animation: flashDown .9s ease-out; }
+  @keyframes flashUp { 0%{ background: var(--gain-dim);} 100%{ background: transparent; } }
+  @keyframes flashDown { 0%{ background: var(--loss-dim);} 100%{ background: transparent; } }
+
+  footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 22px; padding: 0 4px;
+           font-size: 11.5px; color: var(--muted-2); }
+  footer .src { color: var(--muted); font-family: var(--mono); }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  .banner { display: flex; align-items: center; gap: 12px; background: var(--accent-dim); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+            color: var(--text); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; }
+  .banner b { font-weight: 700; }
+  .banner button { margin-left: auto; font-family: var(--sans); font-weight: 700; font-size: 12.5px; cursor: pointer;
+                   background: var(--accent); color: #0A0E14; border: none; padding: 8px 14px; border-radius: 8px; white-space: nowrap; }
+  .banner.err { background: var(--loss-dim); border-color: color-mix(in srgb, var(--loss) 40%, transparent); }
+  .banner.err button { background: var(--loss); color: #fff; }
+  .hidden { display: none !important; }
+
+  /* ---------- settings modal ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(4,7,12,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+             display: grid; place-items: center; z-index: 50; padding: 20px; }
+  .modal { width: 100%; max-width: 520px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+           box-shadow: var(--shadow); overflow: hidden; }
+  .modal-head { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .modal-head h3 { font-size: 16px; font-weight: 800; }
+  .modal-body { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
+  .field label { display: block; margin-bottom: 7px; }
+  .field input, .field select, .field textarea { width: 100%; font-family: var(--mono); font-size: 13px; color: var(--text);
+     background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; }
+  .field textarea { resize: vertical; min-height: 96px; line-height: 1.6; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .field .help { font-size: 11.5px; color: var(--muted); margin-top: 7px; line-height: 1.55; }
+  .field .help ol { margin: 6px 0 0 16px; } .field .help li { margin: 3px 0; }
+  .modal-body .steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 11px; }
+  .modal-body .steps li { font-size: 13px; line-height: 1.55; color: var(--muted); padding-left: 4px; }
+  .modal-body .steps li::marker { color: var(--accent); font-weight: 700; }
+  .modal-body .steps li b { color: var(--text); font-weight: 700; }
+  .mono { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--accent-dim); padding: 1px 5px; border-radius: 4px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .modal-foot { padding: 16px 22px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; }
+  .btn { font-family: var(--sans); font-weight: 700; font-size: 13px; cursor: pointer; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line); transition: .15s; }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); border-color: var(--muted-2); }
+  .btn.primary { background: var(--accent); color: #0A0E14; border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  :root[data-theme="light"] .btn.primary { color: #fff; }
+  .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px; gap: 3px; }
+  .seg button { font-family: var(--mono); font-size: 12px; color: var(--muted); background: transparent; border: none;
+                padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #0A0E14; font-weight: 700; }
+  :root[data-theme="light"] .seg button.on { color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Ticker tape -->
+  <div class="tape" aria-hidden="true"><div class="tape-track" id="tapeTrack"></div></div>
+
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="mark">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M3 17 L9 12 L13 14 L21 5" stroke="var(--gain)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="21" cy="5" r="2" fill="var(--accent)"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="titleText">Revenue Terminal</h1>
+          <div class="sub">
+            <span class="chip-sym" id="symChip">$REV</span>
+            <span class="live" id="liveInd"><span class="dot"></span><span id="liveText">LIVE</span></span>
+            <span class="streak-chip hidden" id="streakChip">🔥 0</span>
+          </div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <button class="iconbtn" id="helpBtn" title="How to use this" aria-label="Help">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4" stroke-linecap="round"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="iconbtn" id="soundBtn" title="Cha-ching sound on/off" aria-label="Toggle sound">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4V5z" stroke-linecap="round" stroke-linejoin="round"/><path class="snd-on" d="M15.5 8.5a5 5 0 0 1 0 7M18.8 6a9 9 0 0 1 0 12" stroke-linecap="round"/><path class="snd-off" d="M22 9.5l-4.5 5M17.5 9.5l4.5 5" stroke-linecap="round"/></svg>
+      </button>
+      <button class="iconbtn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="iconbtn" id="refreshBtn" title="Refresh now" aria-label="Refresh now">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v5h-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="iconbtn" id="settingsBtn" title="Connect your Google Sheet" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.2.61.76 1.05 1.42 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </header>
+
+    <div id="banner" class="banner hidden"></div>
+    <div id="reminder" class="banner hidden"></div>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-top">
+        <div class="hero-price">
+          <span class="cur num" id="heroCur">$</span>
+          <span class="big num" id="heroBig">0</span>
+        </div>
+        <div class="hero-meta">
+          <span class="change up" id="heroChange"><span class="arw">▲</span><span id="heroChangeVal">0</span><span id="heroChangePct">(0%)</span></span>
+          <span class="change-sub" id="heroSub">vs previous period</span>
+        </div>
+      </div>
+      <div class="goal-strip hidden" id="goalStrip">
+        <div class="goal-head"><span class="g-label" id="goalLabel">Goal</span><span class="g-pct" id="goalPct">0%</span></div>
+        <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
+        <div class="goal-meta"><span id="paceText"></span><span id="goalRemain"></span></div>
+      </div>
+      <div class="range-tabs" id="rangeTabs">
+        <button data-r="yesterday">Yesterday</button>
+        <button data-r="today">Today</button>
+        <button data-r="lastperiod">15D</button>
+        <button data-r="lastmonth">30D</button>
+        <button data-r="all" class="active">ALL</button>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="mainChart"></canvas>
+        <div class="cross-readout" id="crossReadout"><div class="cr-v num" id="crV">$0</div><div class="cr-d" id="crD">—</div></div>
+      </div>
+    </section>
+
+    <!-- KPI GRID -->
+    <div class="grid" id="kpiGrid"></div>
+
+    <!-- INSIGHTS -->
+    <section class="panel hidden" id="insightsPanel">
+      <div class="panel-head">
+        <h2>Insights &amp; projections</h2>
+        <span class="hint">at your current pace</span>
+      </div>
+      <div class="grid insight-grid" id="insightGrid"></div>
+    </section>
+
+    <!-- POSITIONS -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Positions</h2>
+        <span class="hint" id="posHint">Every row, newest first</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th id="thPeriod">Period</th>
+            <th id="thValue">Revenue</th>
+            <th>Change</th>
+            <th>% Chg</th>
+            <th>Share</th>
+          </tr></thead>
+          <tbody id="posBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span class="src" id="srcText">Demo data</span>
+      <span>·</span>
+      <span id="updText">—</span>
+      <span>·</span>
+      <span>Auto-refresh <b id="intvText">15s</b></span>
+      <span class="spacer" style="flex:1"></span>
+      <span>Tip: on iPhone tap <b>Share → Add to Home Screen</b></span>
+    </footer>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="overlay hidden" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h3 id="modalTitle">Connect your Google Sheet</h3>
+        <button class="iconbtn" id="closeModal" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="label" for="urlInput">Google Sheet link</label>
+          <input id="urlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit" spellcheck="false" autocapitalize="off">
+          <div class="help">
+            Paste the normal link from your browser's address bar. First:
+            <ol>
+              <li>Open your sheet → <b>Share</b> → <b>General access</b> → <b>“Anyone with the link”</b> (Viewer).</li>
+              <li>Have a <b>date/label</b> column and at least one <b>number</b> column, with a header row.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="label" for="dateCol">Label / date column</label>
+            <input id="dateCol" type="text" placeholder="auto-detect">
+          </div>
+          <div class="field">
+            <label class="label" for="valCol">Number column</label>
+            <input id="valCol" type="text" placeholder="auto-detect">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="label" for="metricInput">What you're tracking</label>
+            <input id="metricInput" type="text" placeholder="Revenue" maxlength="20">
+          </div>
+          <div class="field">
+            <label class="label" for="aggSel">How to read rows</label>
+            <select id="aggSel">
+              <option value="auto">Auto-detect</option>
+              <option value="sum">Add up the number, by date</option>
+              <option value="count">Count rows, by date</option>
+              <option value="none">One row = one point</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="label" for="priceInput">$ per unit (0 = off)</label>
+            <input id="priceInput" type="number" min="0" step="0.5" placeholder="0">
+          </div>
+          <div class="field">
+            <label class="label" for="symInput">Ticker symbol</label>
+            <input id="symInput" type="text" placeholder="$REV" maxlength="10">
+          </div>
+          <div class="field">
+            <label class="label">Refresh every</label>
+            <div class="seg" id="intvSeg">
+              <button data-s="10">10s</button>
+              <button data-s="15" class="on">15s</button>
+              <button data-s="30">30s</button>
+              <button data-s="60">1m</button>
+            </div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label class="label" for="goalInput">Goal $ (0 = off)</label>
+            <input id="goalInput" type="number" min="0" step="100" placeholder="0">
+          </div>
+          <div class="field">
+            <label class="label" for="goalPerSel">Goal per</label>
+            <select id="goalPerSel">
+              <option value="month">Month</option>
+              <option value="period">Pay period</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="periodsInput">Pay periods — units per period</label>
+          <textarea id="periodsInput" rows="8" spellcheck="false" placeholder="07/01-07/15: 566"></textarea>
+          <div class="help">
+            One per line: <b>MM/DD-MM/DD: units</b>. This is what drives your earnings.
+            <b>Update the last line's number</b> after each audit, and add a new line when a new pay period closes.
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="useDemo">Use demo data</button>
+        <button class="btn primary" id="saveBtn">Save & connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WELCOME / INSTRUCTIONS -->
+  <div class="overlay hidden" id="welcome">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" style="max-width:560px">
+      <div class="modal-head">
+        <h3 id="welcomeTitle">📈 Earnings Terminal</h3>
+        <button class="iconbtn" id="closeWelcome" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--muted);line-height:1.6;font-size:13.5px;margin:0">
+          A live dashboard that turns a <b style="color:var(--text)">Google Sheet</b> into a pay-period earnings tracker — styled like a stock ticker. Right now it's showing <b style="color:var(--text)">sample data</b>. Here's how to make it yours:
+        </p>
+        <ol class="steps">
+          <li><b>Connect your Google Sheet.</b> Click the <b>⚙ gear</b> and paste your sheet's link. In Google Sheets first do <b>Share → General access → “Anyone with the link” (Viewer)</b>. Your sheet needs a <b>date</b> column and a <b>“Total Units”</b> (number) column.</li>
+          <li><b>Set your rate.</b> In Settings, enter <b>$ per unit</b> (what each unit is worth).</li>
+          <li><b>Enter your past pay periods.</b> In the <b>Pay periods</b> box, add one line per period — <span class="mono">MM/DD-MM/DD: units</span> — using your audited totals. These are frozen history.</li>
+          <li><b>The current period tracks itself.</b> It auto-detects today's period (1st–15th / 16th–end) and sums your sheet's <b>Total Units</b> column live. Clear that column each new period; on the last day the app reminds you to lock the number in first.</li>
+          <li><b>Change the view.</b> The <b>Today / 15D / 30D / ALL</b> tabs re-window every number and the chart.</li>
+        </ol>
+        <p style="color:var(--muted-2);font-size:11.5px;line-height:1.55;margin:0">
+          🔒 Your settings are saved <b>only in this browser</b> — nothing is uploaded or shared. To keep it handy, bookmark it or “Add to Home Screen”.
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="welcomeSettings">Open Settings</button>
+        <button class="btn primary" id="welcomeGo">Got it</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+"use strict";
+(function(){
+  const $ = s => document.querySelector(s);
+  const fmtMoney = (n, dp) => {
+    const neg = n < 0; n = Math.abs(n);
+    let s;
+    if (n >= 1e9) s = (n/1e9).toFixed(2)+'B';
+    else if (n >= 1e6) s = (n/1e6).toFixed(2)+'M';
+    else if (n >= 1e3 && dp!=='full') s = (n/1e3).toFixed(1)+'K';
+    else s = n.toLocaleString('en-US', {maximumFractionDigits: n<100?2:0});
+    return (neg?'-':'')+s;
+  };
+  const clamp = (a,b,c)=>Math.max(b,Math.min(c,a));
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // metric metadata (unit prefix + display names) — set whenever data loads
+  let META = { unit:'', metricName:'Revenue', labelName:'Period', aggregated:false, mode:'none' };
+  const money = (n, full) => (META.unit || '') + fmtMoney(n, full);
+
+  function parseDate(s){
+    s = String(s||'').trim(); if (!s) return null;
+    let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if (m){ let mo=+m[1], d=+m[2], y=+m[3]; if (y<100) y+=2000; const dt=new Date(y,mo-1,d); return isNaN(dt)?null:dt; }
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m){ const dt=new Date(+m[1],+m[2]-1,+m[3]); return isNaN(dt)?null:dt; }
+    const dt = new Date(s); return isNaN(dt)?null:dt;
+  }
+  const fmtDate = dt => dt.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const pad2 = n => String(n).padStart(2,'0');
+
+  // Parse the pay-periods text box: one line per period, "MM/DD-MM/DD: units".
+  function parsePeriods(str){
+    if (!str) return [];
+    const out = []; let year = 2026, prevStartM = 0;
+    for (let line of String(str).split(/\r?\n/)){
+      line = line.trim(); if (!line || line[0]==='#') continue;
+      const m = line.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*[-–—]\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*[:=]\s*([\d.,]+)/);
+      if (!m) continue;
+      const sM=+m[1], sD=+m[2], eM=+m[4], eD=+m[5];
+      const units = parseFloat(m[7].replace(/,/g,'')); if (isNaN(units)) continue;
+      let sY = m[3] ? +m[3] : null;
+      if (sY){ if (sY<100) sY+=2000; year = sY; }
+      else if (out.length && sM < prevStartM) year++;   // roll the year forward when the month drops
+      prevStartM = sM;
+      out.push({ label: pad2(sM)+'/'+pad2(sD)+'–'+pad2(eM)+'/'+pad2(eD), units, date: new Date(year, sM-1, sD), monthKey: year+'-'+(sM-1) });
+    }
+    out.sort((a,b)=> a.date - b.date);
+    return out;
+  }
+
+  // ---------- state ----------
+  // Shareable template — NO personal data. Ships with harmless sample pay periods
+  // so the demo looks alive; they're auto-dropped once a real sheet is connected.
+  const SAMPLE_PERIODS = '01/01-01/15: 120\n01/16-01/31: 165\n02/01-02/15: 140\n02/16-02/28: 210\n03/01-03/15: 255\n03/16-03/31: 300';
+  const DEFAULT_CFG = {
+    v:1,
+    url:'',                       // no sheet connected yet
+    dateCol:'Date Worked', valCol:'Total Units', agg:'sum',
+    profile:'nourish', unitPrice:1,
+    metric:'Earnings', sym:'EARN', intv:15,
+    periods: SAMPLE_PERIODS
+  };
+  const CFG = loadCfg();
+  let RAW = [];            // [{label, value, date}]
+  let RANGE = 'all';       // range mode: 'yesterday' | 'today' | 'lastperiod' | 'lastmonth' | 'all'
+  let pollTimer = null;
+  let displayed = { big:0, change:0, pct:0, total:0, avg:0, peak:0, growth:0, runrate:0 };
+  let lastSig = null;
+  let lastCurrentVal = null;   // for the cha-ching when the current period grows
+
+  function loadCfg(){
+    let c = null;
+    try { const s = localStorage.getItem('revterm'); if (s) c = JSON.parse(s); } catch(e){}
+    // Saved settings from an older version would otherwise pin the old layout —
+    // if the version doesn't match, keep only the personal theme choice.
+    if (c && c.v !== DEFAULT_CFG.v){ c = { theme: c.theme }; }
+    const base = { v:0, url:'', dateCol:'', valCol:'', agg:'auto', profile:'', unitPrice:0, metric:'', sym:'$REV', intv:15, theme:'', periods:'', sound:true, goalAmount:0, goalPer:'month' };
+    return Object.assign(base, DEFAULT_CFG, c||{});
+  }
+  function saveCfg(){ localStorage.setItem('revterm', JSON.stringify(CFG)); }
+
+  // ---------- theme ----------
+  function applyTheme(){
+    if (CFG.theme) document.documentElement.setAttribute('data-theme', CFG.theme);
+    else document.documentElement.removeAttribute('data-theme');
+  }
+  function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  $('#themeBtn').addEventListener('click', ()=>{
+    const isLight = document.documentElement.getAttribute('data-theme')==='light'
+      || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: light)').matches);
+    CFG.theme = isLight ? 'dark' : 'light'; saveCfg(); applyTheme(); render(true);
+  });
+
+  // sound toggle
+  function updateSoundIcon(){
+    const on = CFG.sound !== false;
+    const b = $('#soundBtn'); if (!b) return;
+    b.querySelector('.snd-on').style.display = on ? '' : 'none';
+    b.querySelector('.snd-off').style.display = on ? 'none' : '';
+    b.style.color = on ? '' : 'var(--muted-2)';
+  }
+  $('#soundBtn').addEventListener('click', ()=>{
+    CFG.sound = (CFG.sound === false); saveCfg(); updateSoundIcon(); if (CFG.sound) chaChing();
+  });
+
+  // ---------- Google Sheet URL -> CSV endpoint ----------
+  function toCsvUrl(input){
+    if (!input) return '';
+    input = input.trim();
+    // already a csv/gviz/published link
+    if (/output=csv|tqx=out:csv/.test(input)) return input;
+    let id = null, gid = null;
+    let m = input.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+    if (m) id = m[1];
+    m = input.match(/[#&?]gid=([0-9]+)/);
+    if (m) gid = m[1];
+    if (!id) return input; // let it fail visibly
+    let url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv`;
+    if (gid) url += `&gid=${gid}`;
+    return url;
+  }
+
+  // ---------- CSV parse ----------
+  function parseCSV(text){
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i=0;i<text.length;i++){
+      const ch = text[i];
+      if (q){
+        if (ch === '"'){ if (text[i+1]==='"'){ cell+='"'; i++; } else q=false; }
+        else cell += ch;
+      } else {
+        if (ch === '"') q = true;
+        else if (ch === ',') { row.push(cell); cell=''; }
+        else if (ch === '\n'){ row.push(cell); rows.push(row); row=[]; cell=''; }
+        else if (ch === '\r'){ /* skip */ }
+        else cell += ch;
+      }
+    }
+    if (cell.length || row.length){ row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(c => c.trim() !== ''));
+  }
+
+  function toNumber(s){
+    if (s == null) return NaN;
+    const c = String(s).replace(/[^0-9.\-]/g, '');
+    if (c === '' || c === '-' || c === '.') return NaN;
+    return parseFloat(c);
+  }
+
+  function normalize(rows){
+    const empty = { data:[], meta:{ unit:'', metricName:'Value', labelName:'Period', aggregated:false, mode:'none' } };
+    const header = rows.length ? rows[0].map(h => h.trim().replace(/\s+/g,' ')) : [];
+    const body = rows.length ? rows.slice(1).filter(r => r.some(c => (c||'').trim() !== '')) : [];
+    const lc = header.map(h => h.toLowerCase());
+    const find = (...pats)=>{ for (const p of pats){ const i = lc.findIndex(h => h.includes(p)); if (i>=0) return i; } return -1; };
+
+    // ===== Earnings profile: Members + pay-period earnings (units × $/unit) =====
+    if (CFG.profile === 'nourish'){
+      const hasSheet = !!CFG.url;
+      const price = +CFG.unitPrice || 1;
+      const dwi = (CFG.dateCol && lc.indexOf(CFG.dateCol.toLowerCase())>=0) ? lc.indexOf(CFG.dateCol.toLowerCase()) : find('date worked','date');
+      const fni = find('first name','name');
+      const idi = find('member id','cin');
+      const isMember = r => !!((fni>=0 && (r[fni]||'').trim()) || (idi>=0 && (r[idi]||'').trim()));
+
+      // ---- Members: live from the sheet ----
+      const members = body.filter(isMember).length || body.length;
+      const dayCount = new Map(); let latestT = -Infinity;
+      for (const r of body){
+        const raw = dwi>=0 ? String(r[dwi]||'').trim() : ''; if (!raw) continue;
+        const dt = parseDate(raw); if (!dt) continue;
+        const k = dt.getTime(); dayCount.set(k, (dayCount.get(k)||0) + (isMember(r)?1:0));
+        if (k > latestT) latestT = k;
+      }
+      let cm = 0; const membersSpark = [];
+      [...dayCount.keys()].sort((a,b)=>a-b).forEach(k => { cm += dayCount.get(k); membersSpark.push(cm); });
+      const newMembers = dayCount.get(latestT) || 0;
+      const newDate = latestT > -Infinity ? fmtDate(new Date(latestT)) : '';
+
+      // ---- Earnings: audited past periods (Settings) + live current period (from the sheet) ----
+      const tui = (CFG.valCol && lc.indexOf(CFG.valCol.toLowerCase())>=0) ? lc.indexOf(CFG.valCol.toLowerCase()) : find('total units','total','units');
+
+      // which semi-monthly period is today in?  1st–15th or 16th–end-of-month
+      const now = new Date();
+      const cy = now.getFullYear(), cmo = now.getMonth(), cd = now.getDate();
+      const cpStart = new Date(cy, cmo, cd <= 15 ? 1 : 16);
+      const cpEnd = cd <= 15 ? new Date(cy, cmo, 15) : new Date(cy, cmo+1, 0);
+      const cpLabel = pad2(cpStart.getMonth()+1)+'/'+pad2(cpStart.getDate())+'–'+pad2(cpEnd.getMonth()+1)+'/'+pad2(cpEnd.getDate());
+
+      // live current-period units = the whole Total Units column (you erase it each period,
+      // so whatever's in it now IS the current period — regardless of each row's Date Worked)
+      let liveUnits = 0;
+      if (tui >= 0){ for (const r of body){ const u = toNumber(r[tui]); if (!isNaN(u)) liveUnits += u; } }
+
+      // previous calendar month (for the 30D = last-month view). Yesterday is handled
+      // by a daily snapshot in applyData(), not from the sheet.
+      const pm = new Date(cy, cmo-1, 1);
+      const prevMonthKey = pm.getFullYear()+'-'+pm.getMonth();
+
+      // fixed audited periods (minus any duplicate of the current one) + the live current period.
+      // Once a real sheet is connected, drop the built-in sample history so only real data shows.
+      const periodStr = (hasSheet && CFG.periods === SAMPLE_PERIODS) ? '' : CFG.periods;
+      const fixed = parsePeriods(periodStr).filter(p => p.label !== cpLabel);
+      const all = (hasSheet ? [...fixed, { label: cpLabel, units: liveUnits, date: cpStart, monthKey: cy+'-'+cmo, live:true }] : fixed)
+                    .sort((a,b)=> a.date - b.date);
+      const series = all.map(p => ({ label:p.label, value:p.units*price, date:p.date, monthKey:p.monthKey, live:!!p.live }));
+      const totalUnits = all.reduce((s,p)=> s + p.units, 0);
+      const totalEarnings = totalUnits * price;
+      const nP = series.length || 1;
+
+      let bestVal = 0, bestLabel = '—';
+      for (const s of series){ if (s.value > bestVal){ bestVal = s.value; bestLabel = s.label; } }
+
+      const months = new Map();
+      for (const p of all){ let m = months.get(p.monthKey); if (!m){ m = { date:p.date, units:0 }; months.set(p.monthKey, m); } m.units += p.units; }
+      let bestMonthVal = 0, bestMonthLabel = '—';
+      for (const m of months.values()){ const v = m.units*price;
+        if (v > bestMonthVal){ bestMonthVal = v; bestMonthLabel = m.date.toLocaleDateString('en-US',{month:'short', year:'numeric'}); } }
+
+      // goal / pace inputs
+      const dayMs = 86400000;
+      const daysTotalPeriod = Math.round((cpEnd - cpStart)/dayMs) + 1;
+      const daysElapsedPeriod = Math.max(1, Math.min(daysTotalPeriod, Math.round((new Date(cy,cmo,cd) - cpStart)/dayMs) + 1));
+      const daysInMonth = new Date(cy, cmo+1, 0).getDate();
+      const thisMonthKey = cy+'-'+cmo;
+      const thisMonthVal = series.filter(p=>p.monthKey===thisMonthKey).reduce((s,p)=>s+p.value,0);
+      const lastMonthVal = series.filter(p=>!p.live && p.monthKey===prevMonthKey).reduce((s,p)=>s+p.value,0);
+      const doneP = series.filter(p=>!p.live);
+      const lastPeriodVal = doneP.length ? doneP[doneP.length-1].value : 0;
+
+      // insights: annual run-rate + momentum (recent trend)
+      const compVals = doneP.map(p=>p.value);
+      const avgOf = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+      const runRateAnnual = avgOf(compVals.slice(-6)) * 24;
+      const l3 = avgOf(compVals.slice(-3)), p3 = avgOf(compVals.slice(-6,-3));
+      const momentumPct = p3>0 ? (l3-p3)/p3*100 : null;
+
+      return { data: series, meta: {
+        unit:'$', metricName:'Earnings', labelName:'Pay period',
+        aggregated:true, mode:'sum', cumulativeChart:false,
+        trackers: { hasSheet, members, newMembers, newDate, totalUnits, totalEarnings, unitPrice:price,
+                    avgPerPeriod: totalEarnings/nP, nPeriods: series.length,
+                    bestVal, bestLabel, bestMonthVal, bestMonthLabel, membersSpark,
+                    currentLabel: cpLabel, currentVal: liveUnits*price, currentUnits: liveUnits,
+                    prevMonthKey, thisMonthVal, lastMonthVal, lastPeriodVal,
+                    daysElapsedPeriod, daysTotalPeriod, dayOfMonth: cd, daysInMonth,
+                    runRateAnnual, momentumPct } }
+      };
+    }
+
+    if (!rows.length) return empty;
+
+    // ----- pick the value (number) column -----
+    let vi = -1;
+    if (CFG.valCol){ vi = lc.indexOf(CFG.valCol.trim().toLowerCase()); }
+    if (vi < 0){
+      const prefs = ['revenue','sales','amount','total units','total','value','income','net','gross','earnings','profit','units','count','qty','quantity'];
+      for (const p of prefs){ const idx = lc.findIndex(h => h.includes(p)); if (idx>=0){ vi = idx; break; } }
+    }
+    const numFill = c => { let ok=0,tot=0; for (const r of body){ const v=r[c]; if (v!=null && v.trim()!==''){ tot++; if(!isNaN(toNumber(v))) ok++; } } return tot? ok/tot : 0; };
+    if (vi < 0){ for (let c=0;c<header.length;c++){ if (numFill(c) > .6){ vi=c; break; } } }
+
+    // ----- pick the label / date column -----
+    let li = -1;
+    if (CFG.dateCol){ li = lc.indexOf(CFG.dateCol.trim().toLowerCase()); }
+    if (li < 0){
+      const prefs = ['date worked','date','day','week','month','period','label','name','time'];
+      for (const p of prefs){ const idx = lc.findIndex(h => h.includes(p)); if (idx>=0 && idx!==vi){ li = idx; break; } }
+    }
+    if (li < 0){ li = (vi === 0) ? (header.length>1?1:0) : 0; }
+
+    // money if the value cells contain "$"
+    let isMoney = false;
+    for (let k=0; k<body.length && k<80; k++){ if (vi>=0 && body[k][vi] && /\$/.test(body[k][vi])){ isMoney=true; break; } }
+
+    // ----- decide reading mode: one row per period, or aggregate by date -----
+    const labels = body.map(r => (r[li]!=null? String(r[li]).trim() : '')).filter(Boolean);
+    const uniq = new Set(labels).size || 1;
+    const valRatio = vi>=0 ? numFill(vi) : 0;
+    const mode = (CFG.agg && CFG.agg !== 'auto')
+      ? CFG.agg
+      : ( (labels.length/uniq >= 1.5 || valRatio < 0.5) ? (valRatio >= 0.5 ? 'sum' : 'count') : 'none' );
+
+    let out = [], unit = isMoney ? '$' : '', metricName;
+
+    if (mode === 'none'){
+      for (const r of body){ const v = toNumber(r[vi]); if (isNaN(v)) continue;
+        const label = (r[li]!=null? String(r[li]).trim() : '') || ('#'+(out.length+1));
+        out.push({ label, value: v }); }
+      metricName = header[vi] || 'Value';
+    } else {
+      const groups = new Map();
+      for (const r of body){
+        const raw = (r[li]!=null? String(r[li]).trim() : ''); if (!raw) continue;
+        const dt = parseDate(raw);
+        const key = dt ? 'd'+dt.getTime() : 'r'+raw;   // merge 4/10 and 04/10 etc
+        let g = groups.get(key); if (!g){ g = { dt, raw, count:0, sum:0 }; groups.set(key, g); }
+        g.count++;
+        if (vi >= 0){ const n = toNumber(r[vi]); if (!isNaN(n)) g.sum += n; }
+      }
+      const arr = [...groups.values()].sort((a,b)=> (a.dt&&b.dt) ? a.dt-b.dt : String(a.raw).localeCompare(String(b.raw)) );
+      if (mode === 'sum'){
+        out = arr.filter(g => g.sum !== 0).map(g => ({ label: g.dt? fmtDate(g.dt) : g.raw, value: g.sum }));
+        unit = isMoney ? '$' : '';
+        metricName = header[vi] || 'Total';
+      } else {
+        out = arr.map(g => ({ label: g.dt? fmtDate(g.dt) : g.raw, value: g.count }));
+        unit = '';
+        metricName = 'Count';
+      }
+    }
+    return { data: out, meta: { unit, metricName, labelName: header[li] || 'Period', aggregated: mode !== 'none', mode } };
+  }
+
+  // ---------- metrics ----------
+  function metrics(data){
+    const vals = data.map(d=>d.value);
+    const n = vals.length;
+    const total = vals.reduce((a,b)=>a+b,0);
+    const avg = n? total/n : 0;
+    const latest = n? vals[n-1] : 0;
+    const prev = n>1? vals[n-2] : 0;
+    const change = latest - prev;
+    const pct = prev ? (change/Math.abs(prev))*100 : 0;
+    const peak = n? Math.max(...vals) : 0;
+    const low = n? Math.min(...vals) : 0;
+    const peakIdx = vals.indexOf(peak);
+    const first = n? vals[0] : 0;
+    const growth = first ? ((latest-first)/Math.abs(first))*100 : 0;
+    // run-rate: avg of last up-to-7 * n  (simple projection of period cadence)
+    const tail = vals.slice(-7); const tailAvg = tail.length? tail.reduce((a,b)=>a+b,0)/tail.length : 0;
+    return { n, total, avg, latest, prev, change, pct, peak, low, peakIdx, first, growth, tailAvg,
+             peakLabel: data[peakIdx]? data[peakIdx].label : '—' };
+  }
+
+  // ---------- count-up animation ----------
+  function animateVal(key, to, el, fmt){
+    const from = displayed[key] || 0;
+    // rAF is paused while the tab is backgrounded — write the final value directly so it's never stuck.
+    if (prefersReduced || document.hidden || Math.abs(to-from) < 0.005){ displayed[key]=to; el.textContent = fmt(to); return; }
+    const dur = 750, t0 = performance.now();
+    function step(t){
+      const p = clamp((t-t0)/dur,0,1);
+      const e = 1-Math.pow(1-p,3);
+      const cur = from + (to-from)*e;
+      el.textContent = fmt(cur);
+      if (p<1) requestAnimationFrame(step); else displayed[key]=to;
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---------- render ----------
+  function render(themeOnly){
+    if (!RAW.length) return;
+    const T = META.trackers;
+    // range tabs window the WHOLE dashboard (numbers + chart), not just the chart
+    const win = T ? rangeView() : RAW;
+    const data = win.length ? win : RAW;
+    const M = metrics(data);
+    const up = M.change >= 0;
+
+    // header
+    $('#symChip').textContent = CFG.sym || (META.unit?'$REV':'DATA');
+    $('#titleText').textContent = CFG.metric ? (CFG.metric + ' Terminal') : 'Revenue Terminal';
+    $('#thValue').textContent = META.metricName;
+    $('#thPeriod').textContent = META.labelName;
+
+    // hero
+    $('#heroCur').textContent = META.unit || '';
+    const chEl = $('#heroChange');
+    const lastLabel = escapeHtml(data[data.length-1].label);
+    if (T){
+      // headline = total earnings for the selected range; change chip = latest period in range
+      animateVal('big', M.total, $('#heroBig'), v=>fmtMoney(v,'full'));
+      chEl.className = 'change up';
+      chEl.querySelector('.arw').textContent = '▲';
+      animateVal('change', M.latest, $('#heroChangeVal'), v=>money(v,'full'));
+      $('#heroChangePct').textContent = ` on ${lastLabel}`;
+      const vUnits = Math.round(M.total / (T.unitPrice || 1));
+      const rangeNames = { yesterday:'yesterday', today:'today', lastperiod:'last pay period', lastmonth:'last month', all:'all time' };
+      const rangeName = rangeNames[RANGE] || 'all time';
+      const memPart = T.hasSheet ? ` · ${T.members.toLocaleString()} members` : '';
+      $('#heroSub').innerHTML = `<b>${vUnits.toLocaleString()} units</b> · ${rangeName}${memPart}`;
+    } else {
+      animateVal('big', M.latest, $('#heroBig'), v=>fmtMoney(v));
+      chEl.className = 'change ' + (up?'up':'down');
+      chEl.querySelector('.arw').textContent = up?'▲':'▼';
+      animateVal('change', Math.abs(M.change), $('#heroChangeVal'), v=>money(v));
+      $('#heroChangePct').textContent = ` (${up?'+':'−'}${Math.abs(M.pct).toFixed(2)}%)`;
+      $('#heroSub').innerHTML = `vs previous ${META.aggregated?'day':'period'} · latest <b>${lastLabel}</b>`;
+    }
+
+    // goals / streak
+    if (T) renderGoals(T);
+    // KPIs (windowed)
+    renderKPIs(M, data);
+    // insights & projections (not windowed — always current)
+    if (T) renderInsights(T);
+    // table (windowed)
+    renderTable(M, data);
+    // tape
+    renderTape(M);
+    // chart
+    drawMain(M);
+
+    if (!themeOnly){
+      $('#srcText').textContent = CFG.url ? 'Google Sheets · live' : 'Demo data';
+      $('#intvText').textContent = CFG.intv>=60 ? (CFG.intv/60)+'m' : CFG.intv+'s';
+    }
+
+    // period-end reminder: only on the last day of a pay period (the 15th, or month-end)
+    const rem = $('#reminder');
+    if (META.trackers){
+      const now = new Date(), d = now.getDate();
+      const lastDom = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+      if (d === 15 || d === lastDom){
+        rem.classList.remove('hidden');
+        rem.innerHTML = `📌 <span><b>Last day of the ${escapeHtml(META.trackers.currentLabel)} pay period.</b> Before you erase units: <b>1)</b> audit the total, <b>2)</b> save it in Settings, <b>3)</b> clear the Total Units column.</span> <button>Open Settings</button>`;
+        const b = rem.querySelector('button'); if (b) b.onclick = () => openModal();
+      } else {
+        rem.classList.add('hidden');
+      }
+    } else {
+      rem.classList.add('hidden');
+    }
+  }
+
+  function kpiCard(label, valText, deltaText, deltaCls, sub, spark){
+    const el = document.createElement('div');
+    el.className = 'kpi';
+    el.innerHTML = `<div class="label">${label}</div>
+      <div class="val num">${valText}</div>
+      <div class="foot">
+        <span class="delta ${deltaCls}">${deltaText}</span>
+        ${spark?'<canvas width="156" height="60"></canvas>':`<span class="subnote">${sub||''}</span>`}
+      </div>`;
+    return el;
+  }
+
+  function renderKPIs(M, view){
+    const g = $('#kpiGrid'); g.innerHTML = '';
+    const upcls = v => v>0?'up':(v<0?'down':'flat');
+    const sign = v => (v>0?'+':(v<0?'−':''));
+
+    const noun = CFG.metric || (META.metricName||'').replace(/^total\s+/i,'') || 'Value';
+    const per = META.aggregated ? 'day' : 'period';
+    let cards;
+    const T = META.trackers;
+    if (T){
+      view = view || RAW;
+      // best period + best month WITHIN the selected range
+      let vBestVal = 0, vBestLabel = '—';
+      for (const p of view){ if (p.value > vBestVal){ vBestVal = p.value; vBestLabel = p.label; } }
+      const vMonths = new Map();
+      for (const p of view){ let m = vMonths.get(p.monthKey); if (!m){ m = { date:p.date, val:0 }; vMonths.set(p.monthKey, m); } m.val += p.value; }
+      let vbmV = 0, vbmL = '—';
+      for (const m of vMonths.values()){ if (m.val > vbmV){ vbmV = m.val; vbmL = m.date.toLocaleDateString('en-US',{month:'short',year:'numeric'}); } }
+      const vAvg = view.length ? view.reduce((s,p)=> s+p.value, 0) / view.length : 0;
+      cards = [
+        { label:'Members', val: T.hasSheet ? fmtMoney(T.members,'full') : '—',
+          delta: T.hasSheet ? (T.newMembers ? `+${T.newMembers} on ${T.newDate}` : 'total rows') : 'connect a sheet', cls: T.newMembers>0?'up':'flat', spark: T.hasSheet, series: T.membersSpark },
+        { label:'This period (live)', val: T.hasSheet ? money(T.currentVal,'full') : '—',
+          delta: T.hasSheet ? T.currentLabel : 'connect a sheet', cls:'up', spark:false, sub: T.hasSheet ? 'from sheet' : 'not connected' },
+        { label:'Best month', val: money(vbmV,'full'),
+          delta: vbmL, cls:'flat', spark:false, sub:'high' },
+        { label:'Best pay period', val: money(vBestVal,'full'),
+          delta: vBestLabel, cls:'flat', spark:false, sub:'high' },
+        { label:'Avg / period', val: money(vAvg,'full'),
+          delta: `over ${view.length} period${view.length===1?'':'s'}`, cls:'flat', spark:true, series: view.map(d=>d.value) },
+      ];
+    } else {
+    cards = [
+      { label:'Total ' + noun, val:money(M.total,'full'),
+        delta:`${M.n} ${per}s`, cls:'flat', spark:true, series: cumSeries(RAW) },
+      { label:'Average / ' + per, val:money(M.avg),
+        delta:`${sign(M.latest-M.avg)}${money(Math.abs(M.latest-M.avg))} vs avg`, cls: upcls(M.latest-M.avg), spark:true, series: RAW.map(d=>d.value) },
+      { label:'Peak ' + per, val:money(M.peak),
+        delta: M.peakLabel, cls:'flat', spark:false, sub:'high' },
+      { label:'Growth (first→last)', val:`${sign(M.growth)}${Math.abs(M.growth).toFixed(1)}%`, cls: upcls(M.growth),
+        delta:`${money(M.first)} → ${money(M.latest)}`, spark:true, series: RAW.map(d=>d.value) },
+      { label:'7-' + per + ' run-rate', val:money(M.tailAvg),
+        delta:`≈ ${money(M.tailAvg*M.n)} / ${M.n}`, cls:'flat', spark:true, series: RAW.slice(-7).map(d=>d.value) },
+    ];
+    }
+    cards.forEach(c=>{
+      const el = kpiCard(c.label, c.val, c.delta, c.cls, c.sub, c.spark);
+      g.appendChild(el);
+      if (c.spark){ const cv = el.querySelector('canvas'); drawSpark(cv, c.series, c.cls==='down'?'loss':'gain'); }
+    });
+  }
+  function cumSeries(data){ let s=0; return data.map(d=>{ s+=d.value; return s; }); }
+
+  function renderTable(M, view){
+    const tb = $('#posBody'); tb.innerHTML = '';
+    const src = view || RAW;
+    const rows = src.slice().reverse();
+    rows.forEach((d, i)=>{
+      const realIdx = src.length-1-i;
+      const prev = realIdx>0 ? src[realIdx-1].value : null;
+      const chg = prev==null ? 0 : d.value - prev;
+      const pct = (prev==null||prev===0) ? 0 : (chg/Math.abs(prev))*100;
+      const cls = chg>0?'up':(chg<0?'down':'flat');
+      const arw = chg>0?'▲':(chg<0?'▼':'—');
+      const sharePct = M.peak? (d.value/M.peak)*100 : 0;
+      const barColor = chg>0?'var(--gain)':(chg<0?'var(--loss)':'var(--muted-2)');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="period">${escapeHtml(d.label)}</td>
+        <td class="num">${money(d.value,'full')}</td>
+        <td><span class="cell-chg ${cls}">${arw} ${money(Math.abs(chg),'full')}</span></td>
+        <td><span class="cell-chg ${cls}">${prev==null?'—':(pct>0?'+':(pct<0?'−':''))+Math.abs(pct).toFixed(1)+'%'}</span></td>
+        <td><span class="bar" style="width:${clamp(sharePct,2,100)*.9}px;background:${barColor}"></span></td>`;
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderTape(M){
+    const items = [
+      ['LATEST', money(M.latest), M.change, M.pct],
+      ['TOTAL', money(M.total,'full'), 0, null],
+      ['AVG', money(M.avg), M.latest-M.avg, null],
+      ['PEAK', money(M.peak), 0, null],
+      ['GROWTH', (M.growth>=0?'+':'−')+Math.abs(M.growth).toFixed(1)+'%', M.growth, null],
+      ['RUN-RATE', money(M.tailAvg*M.n), 0, null],
+    ];
+    const one = items.map(([s,v,c,p])=>{
+      const cls = c>0?'up':(c<0?'down':'flat');
+      const col = c>0?'var(--gain)':(c<0?'var(--loss)':'var(--muted)');
+      const arw = c>0?'▲':(c<0?'▼':'');
+      const chg = p!=null ? `<span class="t-chg num" style="color:${col}">${arw} ${Math.abs(p).toFixed(2)}%</span>` :
+                  (c!==0?`<span class="t-chg num" style="color:${col}">${arw}</span>`:'');
+      return `<span class="tape-item"><span class="t-sym" style="color:var(--accent)">${s}</span><span class="t-val num">${v}</span>${chg}</span>`;
+    }).join('');
+    $('#tapeTrack').innerHTML = one + one; // duplicate for seamless loop
+  }
+
+  // ---------- canvas: main area chart ----------
+  // Keep only points within the last `days` calendar days of the latest point (0 = all).
+  function windowDays(pts, days){
+    if (!days || days <= 0) return pts;
+    const dated = pts.filter(p => p.date);
+    if (dated.length){
+      const maxT = Math.max(...dated.map(p => +p.date));
+      const cutoff = maxT - days*86400000;   // last `days` days, inclusive of a point exactly N days back
+      const f = pts.filter(p => p.date && +p.date >= cutoff);
+      return f.length ? f : pts.slice(-1);
+    }
+    return pts.length > days ? pts.slice(-days) : pts;   // fallback: last N points
+  }
+  // Which points the selected range shows. 15D = last completed pay period,
+  // 30D = all of the previous calendar month — both EXCLUDE the live current period.
+  function rangeView(){
+    const T = META.trackers;
+    if (!T) return RAW;
+    switch (RANGE){
+      case 'today':      return T.todayPoint ? [T.todayPoint] : RAW.slice(-1);
+      case 'yesterday':  return T.yesterdayPoint ? [T.yesterdayPoint] : [];
+      case 'lastperiod': { const done = RAW.filter(p=>!p.live); return done.length ? [done[done.length-1]] : []; }
+      case 'lastmonth':  return RAW.filter(p=>!p.live && p.monthKey === T.prevMonthKey);
+      default:           return RAW;   // 'all'
+    }
+  }
+  function visibleData(){
+    let data = rangeView();
+    if (!data.length) data = RAW.slice(-1);
+    if (META.cumulativeChart){ let s = 0; data = data.map(d => ({ label:d.label, value:(s+=d.value), date:d.date })); }
+    return data;
+  }
+  let mainPts = [];
+  function drawMain(M){
+    const cv = $('#mainChart'); if (!cv) return;
+    let data = visibleData();
+    if (data.length === 1) data = [data[0], data[0]];   // one day → draw a flat marker
+    const dpr = window.devicePixelRatio||1;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = w*dpr; cv.height = h*dpr;
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    if (data.length<2) return;
+
+    const padT=28, padB=26, padL=8, padR=8;
+    const vals = data.map(d=>d.value);
+    let mn = Math.min(...vals), mx = Math.max(...vals);
+    const span = (mx-mn)||Math.abs(mx)||1; mn -= span*0.12; mx += span*0.14;
+    const X = i => padL + (w-padL-padR) * (i/(data.length-1));
+    const Y = v => padT + (h-padT-padB) * (1-(v-mn)/(mx-mn));
+
+    const up = (vals[vals.length-1] >= vals[0]);
+    const line = up ? cssVar('--gain') : cssVar('--loss');
+    const gridc = cssVar('--line-soft');
+
+    // grid
+    ctx.strokeStyle = gridc; ctx.lineWidth = 1;
+    for (let i=0;i<=3;i++){ const yy = padT + (h-padT-padB)*(i/3); ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(w-padR,yy); ctx.stroke(); }
+
+    // area fill
+    mainPts = data.map((d,i)=>[X(i),Y(d.value)]);
+    ctx.beginPath(); ctx.moveTo(mainPts[0][0], h-padB);
+    mainPts.forEach(p=>ctx.lineTo(p[0],p[1]));
+    ctx.lineTo(mainPts[mainPts.length-1][0], h-padB); ctx.closePath();
+    const grad = ctx.createLinearGradient(0,padT,0,h-padB);
+    grad.addColorStop(0, hexA(line,0.28)); grad.addColorStop(1, hexA(line,0));
+    ctx.fillStyle = grad; ctx.fill();
+
+    // line
+    ctx.beginPath(); mainPts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.strokeStyle = line; ctx.lineWidth = 2.4; ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.shadowColor = hexA(line,.5); ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+
+    // endpoint
+    const last = mainPts[mainPts.length-1];
+    ctx.beginPath(); ctx.arc(last[0],last[1],4.5,0,7); ctx.fillStyle=line; ctx.fill();
+    ctx.beginPath(); ctx.arc(last[0],last[1],8,0,7); ctx.strokeStyle=hexA(line,.35); ctx.lineWidth=2; ctx.stroke();
+
+    // baseline (first value) dashed
+    ctx.setLineDash([3,4]); ctx.beginPath(); const y0=Y(vals[0]);
+    ctx.moveTo(padL,y0); ctx.lineTo(w-padR,y0); ctx.strokeStyle=hexA(cssVar('--muted'),.4); ctx.lineWidth=1; ctx.stroke(); ctx.setLineDash([]);
+
+    cv._data = data; cv._geom = {X,Y,mn,mx,padL,padR,padT,padB,w,h};
+  }
+
+  // crosshair on hover
+  function setupCrosshair(){
+    const cv = $('#mainChart'); const ro = $('#crossReadout');
+    function move(e){
+      const data = cv._data; if (!data||data.length<2) return;
+      const rect = cv.getBoundingClientRect();
+      const x = (e.touches?e.touches[0].clientX:e.clientX) - rect.left;
+      const g = cv._geom;
+      const t = clamp((x-g.padL)/(g.w-g.padL-g.padR),0,1);
+      const idx = Math.round(t*(data.length-1));
+      const d = data[idx]; if (!d) return;
+      ro.classList.add('on');
+      $('#crV').textContent = '$'+fmtMoney(d.value);
+      $('#crD').textContent = d.label;
+    }
+    function leave(){ ro.classList.remove('on'); }
+    cv.addEventListener('mousemove', move);
+    cv.addEventListener('mouseleave', leave);
+    cv.addEventListener('touchstart', move, {passive:true});
+    cv.addEventListener('touchmove', move, {passive:true});
+    cv.addEventListener('touchend', leave);
+  }
+
+  // ---------- sparkline ----------
+  function drawSpark(cv, series, kind){
+    if (!cv || !series || series.length<2) return;
+    const dpr = window.devicePixelRatio||1;
+    const w = cv.clientWidth||78, h = cv.clientHeight||30;
+    cv.width=w*dpr; cv.height=h*dpr;
+    const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+    const mn=Math.min(...series), mx=Math.max(...series), sp=(mx-mn)||1;
+    const col = cssVar(kind==='loss'?'--loss':'--gain');
+    const pts = series.map((v,i)=>[2+(w-4)*(i/(series.length-1)), 3+(h-6)*(1-(v-mn)/sp)]);
+    ctx.beginPath(); ctx.moveTo(pts[0][0],h);
+    pts.forEach(p=>ctx.lineTo(p[0],p[1])); ctx.lineTo(pts[pts.length-1][0],h); ctx.closePath();
+    const grad=ctx.createLinearGradient(0,0,0,h); grad.addColorStop(0,hexA(col,.3)); grad.addColorStop(1,hexA(col,0));
+    ctx.fillStyle=grad; ctx.fill();
+    ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.strokeStyle=col; ctx.lineWidth=1.6; ctx.lineJoin='round'; ctx.stroke();
+    const l=pts[pts.length-1]; ctx.beginPath(); ctx.arc(l[0],l[1],2.2,0,7); ctx.fillStyle=col; ctx.fill();
+  }
+
+  // ---------- helpers ----------
+  function hexA(hex, a){
+    hex = hex.trim();
+    if (hex.startsWith('#')){
+      let r,g,b;
+      if (hex.length===4){ r=parseInt(hex[1]+hex[1],16); g=parseInt(hex[2]+hex[2],16); b=parseInt(hex[3]+hex[3],16); }
+      else { r=parseInt(hex.slice(1,3),16); g=parseInt(hex.slice(3,5),16); b=parseInt(hex.slice(5,7),16); }
+      return `rgba(${r},${g},${b},${a})`;
+    }
+    return hex;
+  }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ---------- data flow ----------
+  function setBanner(html, kind){
+    const b = $('#banner');
+    if (!html){ b.classList.add('hidden'); return; }
+    b.className = 'banner ' + (kind==='err'?'err':''); b.classList.remove('hidden');
+    b.innerHTML = html;
+    const btn = b.querySelector('button'); if (btn) btn.addEventListener('click', ()=>openModal());
+  }
+
+  async function fetchData(manual){
+    const btn = $('#refreshBtn'); if (manual){ btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+    if (!CFG.url){
+      if (CFG.profile === 'nourish'){
+        const p = normalize([]);                       // sample pay periods, no live sheet
+        applyData(p.data, p.meta);
+        setBanner('<b>Sample data.</b> Open Settings to connect your Google Sheet and enter your own pay periods. <button>Open Settings</button>');
+        markLive(true); updStamp(); return;
+      }
+      loadDemo(); return;
+    }
+    try {
+      const csvUrl = toCsvUrl(CFG.url);
+      const res = await fetch(csvUrl, { cache:'no-store' });
+      if (!res.ok) throw new Error('HTTP '+res.status);
+      const text = await res.text();
+      if (/<html|<!DOCTYPE/i.test(text.slice(0,200))) throw new Error('access');
+      const rows = parseCSV(text);
+      const parsed = normalize(rows);
+      if (!parsed.data.length) throw new Error('empty');
+      applyData(parsed.data, parsed.meta);
+      setBanner('');
+      markLive(true);
+    } catch(err){
+      if (!RAW.length) loadDemo();
+      const msg = err.message==='access'
+        ? `Couldn't read the sheet — make sure sharing is set to <b>“Anyone with the link”</b>.`
+        : err.message==='empty'
+        ? `Connected, but found no numeric column to chart. Check the column names in settings.`
+        : `Couldn't reach the sheet (${escapeHtml(err.message)}). Showing last data.`;
+      setBanner(`⚠︎ ${msg} <button>Fix in settings</button>`, 'err');
+      markLive(false);
+    }
+    updStamp();
+  }
+
+  // Daily deltas. "Today" = current period total minus its value at the start of today
+  // (the baseline captured at midnight while the app is open), so Today starts at $0 each
+  // midnight and climbs with only that day's units. "Yesterday" = the full prior day's delta.
+  const localDateStr = d => d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  function dailySnapshot(currentTotal){
+    const now = new Date();
+    const today = localDateStr(now);
+    const yStr = localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate()-1));
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem('revterm_snap')||'{}'); } catch(e){}
+    if (s.dayDate === undefined && s.curDate !== undefined){
+      s = { dayDate: s.curDate, dayBaseline: (s.prevDate && typeof s.prevValue==='number') ? s.prevValue : s.curValue };
+    }
+    if (s.dayDate !== today){
+      if (typeof s.dayBaseline === 'number'){
+        const completed = Math.max(0, currentTotal - s.dayBaseline);
+        s.streak = completed > 0 ? ((s.streak||0)+1) : 0;
+      }
+      s.prevDate = s.dayDate; s.prevBaseline = s.dayBaseline;
+      s.dayDate = today; s.dayBaseline = currentTotal;
+    }
+    if (typeof s.dayBaseline !== 'number' || currentTotal < s.dayBaseline){ s.dayBaseline = currentTotal; }
+    try { localStorage.setItem('revterm_snap', JSON.stringify(s)); } catch(e){}
+    const todayVal = Math.max(0, currentTotal - s.dayBaseline);
+    const yesterdayVal = (s.prevDate === yStr && typeof s.prevBaseline === 'number') ? Math.max(0, s.dayBaseline - s.prevBaseline) : 0;
+    return { todayVal, yesterdayVal, streak: s.streak||0 };
+  }
+
+  function applyData(data, meta){
+    if (meta) META = meta;
+    if (META.trackers){
+      const T = META.trackers;
+      const snap = dailySnapshot(T.currentVal || 0);
+      const now = new Date(), yd = new Date(now.getFullYear(), now.getMonth(), now.getDate()-1);
+      const mk = d => d.getFullYear()+'-'+d.getMonth();
+      T.todayVal = snap.todayVal; T.yesterdayVal = snap.yesterdayVal; T.streak = snap.streak;
+      T.todayPoint = { label:'Today', value: snap.todayVal, date: now, monthKey: mk(now), live:true };
+      T.yesterdayPoint = { label:'Yesterday', value: snap.yesterdayVal, date: yd, monthKey: mk(yd), live:false };
+      const cv = T.currentVal || 0;
+      const grew = lastCurrentVal != null && cv > lastCurrentVal + 0.001;
+      const gs = goalState(T);
+      const events = checkMilestones({ total: T.totalEarnings, todayVal: snap.todayVal, yesterdayVal: snap.yesterdayVal, goalHit: gs.hit, goalKey: gs.key });
+      if (events.length) events.forEach(celebrate);   // confetti + jackpot sound + toast
+      else if (grew) chaChing();                        // normal cha-ching on new units
+      lastCurrentVal = cv;
+    }
+    const sig = data.map(d=>d.label+':'+d.value).join('|');
+    const changed = lastSig!==null && sig!==lastSig;
+    const oldLast = RAW.length? RAW[RAW.length-1].value : null;
+    RAW = data;
+    render();
+    if (changed && oldLast!=null){
+      const newLast = data[data.length-1].value;
+      flash($('.hero'), newLast>=oldLast);
+    }
+    lastSig = sig;
+  }
+
+  function flash(el, up){
+    if (prefersReduced || !el) return;
+    el.classList.remove('flash-up','flash-down'); void el.offsetWidth;
+    el.classList.add(up?'flash-up':'flash-down');
+  }
+
+  // ---------- cha-ching (synthesized, no audio file) ----------
+  let _ac;
+  function audioCtx(){ if (!_ac) _ac = new (window.AudioContext||window.webkitAudioContext)(); if (_ac.state==='suspended') _ac.resume(); return _ac; }
+  document.addEventListener('click', ()=>{ try { audioCtx(); } catch(e){} }, { once:true });
+  function bell(ctx, out, t, freq, gain, decay){
+    const parts=[1,2.76,5.40,8.93], pg=[1,0.6,0.33,0.18];
+    parts.forEach((r,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='sine'; o.frequency.value=freq*r;
+      const a=gain*pg[i];
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a,t+0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+decay*(1-i*0.12));
+      o.connect(g).connect(out); o.start(t); o.stop(t+decay+0.05);
+    });
+  }
+  function clink(ctx, out, t, freq, gain){
+    const dur=0.05, sr=ctx.sampleRate, buf=ctx.createBuffer(1,Math.floor(sr*dur),sr), d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+    const s=ctx.createBufferSource(); s.buffer=buf;
+    const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=freq; bp.Q.value=9;
+    const g=ctx.createGain(); g.gain.value=gain;
+    s.connect(bp).connect(g).connect(out); s.start(t);
+    bell(ctx,out,t,freq*1.5,gain*0.35,0.13);
+  }
+  function chaChing(){
+    if (CFG.sound === false) return;
+    let ctx; try { ctx = audioCtx(); } catch(e){ return; }
+    const t = ctx.currentTime;
+    const out = ctx.createGain(); out.gain.value = 2.4;     // louder
+    const comp = ctx.createDynamicsCompressor();            // soft limiter so it doesn't distort
+    out.connect(comp).connect(ctx.destination);
+    bell(ctx, out, t,      1244, 0.16, 0.16);   // "cha"
+    bell(ctx, out, t+0.10, 1661, 0.18, 0.5);    // "ching"
+    clink(ctx, out, t+0.30, 3200, 0.15);        // sparkle
+    clink(ctx, out, t+0.37, 4200, 0.13);
+    clink(ctx, out, t+0.44, 3600, 0.11);
+  }
+  function jackpot(){   // bigger sound for milestones — a coin cascade + a ring
+    if (CFG.sound === false) return;
+    let ctx; try { ctx = audioCtx(); } catch(e){ return; }
+    const t = ctx.currentTime;
+    const out = ctx.createGain(); out.gain.value = 2.6;
+    const comp = ctx.createDynamicsCompressor(); out.connect(comp).connect(ctx.destination);
+    let tt = t;
+    for (let i=0;i<16;i++){ clink(ctx, out, tt, 1600+i*130+Math.random()*200, 0.13); tt += 0.05*(1-i*0.018); }
+    bell(ctx, out, tt+0.02, 1975, 0.2, 0.7);
+    bell(ctx, out, tt+0.14, 2637, 0.14, 0.8);
+  }
+
+  // ---------- goals, streaks & milestones ----------
+  function goalState(T){
+    const per = CFG.goalPer === 'period';
+    const goal = +CFG.goalAmount || 0;
+    const progress = per ? (T.currentVal||0) : (T.thisMonthVal||0);
+    const pct = goal>0 ? (progress/goal)*100 : 0;
+    const elapsed = per ? (T.daysElapsedPeriod||1) : (T.dayOfMonth||1);
+    const total = per ? (T.daysTotalPeriod||1) : (T.daysInMonth||1);
+    const projected = elapsed>0 ? progress/elapsed*total : progress;
+    const last = per ? (T.lastPeriodVal||0) : (T.lastMonthVal||0);
+    const pacePct = last>0 ? ((projected-last)/last)*100 : null;
+    const now = new Date();
+    const key = per ? (T.currentLabel||'') : (now.getFullYear()+'-'+now.getMonth());
+    return { on: goal>0, per, goal, progress, pct, remaining: Math.max(0, goal-progress), hit: goal>0 && progress>=goal, projected, pacePct, last, key };
+  }
+  function checkMilestones(o){
+    let m = {}; try { m = JSON.parse(localStorage.getItem('revterm_ms')||'{}'); } catch(e){}
+    const first = !m.seeded, today = localDateStr(new Date()), events = [];
+    const k = Math.floor((o.total||0)/1000);
+    if (!first && k > (m.totalK||0)) events.push('$'+k+'K milestone!');
+    const prevBest = m.bestDay||0;
+    if (!first && prevBest>0 && (o.todayVal||0) > prevBest+0.001 && m.bestDayCelDate!==today){ events.push('New best day! $'+Math.round(o.todayVal).toLocaleString()); m.bestDayCelDate = today; }
+    if (!first && o.goalHit && m.goalKey !== o.goalKey) events.push('Goal reached! 🎉');
+    m.totalK = Math.max(m.totalK||0, k);
+    m.bestDay = Math.max(prevBest, o.yesterdayVal||0);
+    if (o.goalHit) m.goalKey = o.goalKey;
+    m.seeded = true;
+    try { localStorage.setItem('revterm_ms', JSON.stringify(m)); } catch(e){}
+    return events;
+  }
+  function toast(text){
+    let wrap = $('#toastWrap'); if (!wrap){ wrap = document.createElement('div'); wrap.id='toastWrap'; wrap.className='toast-wrap'; document.body.appendChild(wrap); }
+    const el = document.createElement('div'); el.className='toast'; el.textContent = text; wrap.appendChild(el);
+    setTimeout(()=>el.remove(), 3200);
+  }
+  function confetti(){
+    if (prefersReduced) return;
+    let cv = $('#confetti'); if (!cv){ cv = document.createElement('canvas'); cv.id='confetti'; document.body.appendChild(cv); }
+    const dpr = window.devicePixelRatio||1, w = innerWidth, h = innerHeight;
+    cv.width = w*dpr; cv.height = h*dpr; cv.style.display='block';
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    const cols = [cssVar('--accent'), cssVar('--gain'), '#FFD700', '#FF6B6B', '#4ECDC4', '#fff'];
+    const N = 140, P = [];
+    for (let i=0;i<N;i++) P.push({ x:w/2+(Math.random()-0.5)*w*0.3, y:h*0.35, vx:(Math.random()-0.5)*11, vy:Math.random()*-13-4, g:0.32+Math.random()*0.12, s:5+Math.random()*6, rot:Math.random()*6.28, vr:(Math.random()-0.5)*0.4, c:cols[i%cols.length] });
+    let frame = 0;
+    (function tick(){
+      ctx.clearRect(0,0,w,h); frame++;
+      P.forEach(p=>{ p.vy+=p.g; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.5); ctx.restore(); });
+      if (frame < 150) requestAnimationFrame(tick); else { ctx.clearRect(0,0,w,h); cv.style.display='none'; }
+    })();
+  }
+  function celebrate(text){ jackpot(); confetti(); toast(text); }
+
+  function renderGoals(T){
+    // streak chip (includes today provisionally)
+    const chip = $('#streakChip');
+    const streak = (T.streak||0) + (((T.todayVal||0)>0) ? 1 : 0);
+    if (streak >= 2){ chip.classList.remove('hidden'); chip.textContent = '🔥 '+streak+' days'; }
+    else chip.classList.add('hidden');
+    // goal strip
+    const strip = $('#goalStrip'), gs = goalState(T);
+    if (!gs.on){ strip.classList.add('hidden'); return; }
+    strip.classList.remove('hidden');
+    $('#goalLabel').textContent = (gs.per?'Pay-period goal · ':'Monthly goal · ') + money(gs.goal,'full');
+    $('#goalPct').textContent = Math.round(gs.pct)+'%';
+    const fill = $('#goalFill'); fill.style.width = Math.min(100, gs.pct)+'%'; fill.classList.toggle('hit', gs.hit);
+    $('#goalRemain').textContent = gs.hit ? '✓ goal reached' : (money(gs.remaining,'full')+' to go');
+    const pace = $('#paceText');
+    if (gs.pacePct==null){ pace.textContent = 'on pace for '+money(gs.projected,'full'); }
+    else { const up = gs.pacePct>=0; pace.innerHTML = 'on pace for '+money(gs.projected,'full')+' · <span class="'+(up?'up':'down')+'">'+(up?'+':'−')+Math.abs(Math.round(gs.pacePct))+'% vs last '+(gs.per?'period':'month')+'</span>'; }
+  }
+
+  function renderInsights(T){
+    const g = $('#insightGrid'); if (!g) return; g.innerHTML = '';
+    $('#insightsPanel').classList.remove('hidden');
+    const sign = v => v>0?'+':(v<0?'−':''); const cls = v => v>0?'up':(v<0?'down':'flat');
+    const projMonth  = (T.dayOfMonth)        ? (T.thisMonthVal/T.dayOfMonth*T.daysInMonth)             : T.thisMonthVal;
+    const projPeriod = (T.daysElapsedPeriod) ? (T.currentVal/T.daysElapsedPeriod*T.daysTotalPeriod)    : T.currentVal;
+    const mVs = T.lastMonthVal>0  ? (projMonth-T.lastMonthVal)/T.lastMonthVal*100   : null;
+    const pVs = T.lastPeriodVal>0 ? (projPeriod-T.lastPeriodVal)/T.lastPeriodVal*100 : null;
+    const perMember = T.members>0 ? T.totalEarnings/T.members : 0;
+    const cards = [
+      { label:'Projected this month', val: money(projMonth,'full'),
+        delta: mVs==null?'first month':`${sign(mVs)}${Math.abs(Math.round(mVs))}% vs last month`, cls: mVs==null?'flat':cls(mVs), sub:'at pace' },
+      { label:'Projected this period', val: money(projPeriod,'full'),
+        delta: pVs==null?'first period':`${sign(pVs)}${Math.abs(Math.round(pVs))}% vs last period`, cls: pVs==null?'flat':cls(pVs), sub:'at pace' },
+      { label:'Annual run-rate', val: money(T.runRateAnnual||0,'full'),
+        delta:'recent pace × 24 periods', cls:'flat', sub:'est.' },
+      { label:'Momentum', val: T.momentumPct==null?'—':`${sign(T.momentumPct)}${Math.abs(Math.round(T.momentumPct))}%`,
+        delta:'last 3 vs prior 3 periods', cls: T.momentumPct==null?'flat':cls(T.momentumPct), sub:T.momentumPct==null?'':(T.momentumPct>=0?'trending up':'cooling off') },
+      { label:'Per member', val: money(perMember),
+        delta:`${(T.members||0).toLocaleString()} members`, cls:'flat', sub:'lifetime avg' },
+    ];
+    cards.forEach(c => g.appendChild(kpiCard(c.label, c.val, c.delta, c.cls, c.sub, false)));
+  }
+
+  function markLive(ok){
+    const li = $('#liveInd');
+    li.classList.toggle('stale', !ok);
+    $('#liveText').textContent = ok ? 'LIVE' : 'OFFLINE';
+  }
+  function updStamp(){
+    const d = new Date();
+    $('#updText').textContent = 'Updated ' + d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }
+
+  // ---------- demo data ----------
+  function loadDemo(){
+    const data = genDemo();
+    applyData(data, { unit:'$', metricName:'Revenue', labelName:'Date', aggregated:false, mode:'none' });
+    if (!CFG.url) setBanner('<b>Demo data.</b> Connect your Google Sheet to go live. <button>Connect sheet</button>');
+    markLive(true);
+  }
+  function genDemo(){
+    // deterministic-ish rising revenue with noise + a dip, 60 days
+    const out = []; let base = 4200; const today = new Date();
+    let seed = 12345; const rnd = ()=> (seed = (seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
+    for (let i=59;i>=0;i--){
+      const d = new Date(today); d.setDate(d.getDate()-i);
+      const trend = (59-i)*46;
+      const wave = Math.sin((59-i)/6)*380;
+      const dip = (i>18 && i<26) ? -1300 : 0;
+      const noise = (rnd()-0.45)*520;
+      const weekend = (d.getDay()===0||d.getDay()===6) ? -640 : 0;
+      const v = Math.max(500, Math.round((base+trend+wave+dip+noise+weekend)/10)*10);
+      out.push({ label: d.toLocaleDateString('en-US',{month:'short',day:'numeric'}), value: v, valHeader:'Revenue', labHeader:'Date' });
+    }
+    return out;
+  }
+
+  // ---------- range tabs ----------
+  $('#rangeTabs').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if (!b) return;
+    RANGE = b.dataset.r;
+    [...$('#rangeTabs').children].forEach(x=>x.classList.toggle('active', x===b));
+    if (RAW.length) render();
+  });
+
+  // ---------- modal ----------
+  const overlay = $('#overlay');
+  function openModal(){
+    $('#urlInput').value = CFG.url||'';
+    $('#dateCol').value = CFG.dateCol||'';
+    $('#valCol').value = CFG.valCol||'';
+    $('#metricInput').value = CFG.metric||'';
+    $('#aggSel').value = CFG.agg||'auto';
+    $('#priceInput').value = CFG.unitPrice||'';
+    $('#periodsInput').value = CFG.periods||'';
+    $('#goalInput').value = CFG.goalAmount||'';
+    $('#goalPerSel').value = CFG.goalPer||'month';
+    $('#symInput').value = CFG.sym||'';
+    [...$('#intvSeg').children].forEach(b=>b.classList.toggle('on', +b.dataset.s===CFG.intv));
+    overlay.classList.remove('hidden');
+    setTimeout(()=>$('#urlInput').focus(), 50);
+  }
+  function closeModal(){ overlay.classList.add('hidden'); }
+  $('#settingsBtn').addEventListener('click', openModal);
+  $('#closeModal').addEventListener('click', closeModal);
+  overlay.addEventListener('click', e=>{ if (e.target===overlay) closeModal(); });
+  document.addEventListener('keydown', e=>{ if (e.key==='Escape'){ closeModal(); closeWelcome(); } });
+
+  // welcome / instructions
+  const welcome = $('#welcome');
+  function openWelcome(){ welcome.classList.remove('hidden'); }
+  function closeWelcome(){ welcome.classList.add('hidden'); try{ localStorage.setItem('revterm_seen','1'); }catch(e){} }
+  $('#helpBtn').addEventListener('click', openWelcome);
+  $('#closeWelcome').addEventListener('click', closeWelcome);
+  $('#welcomeGo').addEventListener('click', closeWelcome);
+  $('#welcomeSettings').addEventListener('click', ()=>{ closeWelcome(); openModal(); });
+  welcome.addEventListener('click', e=>{ if (e.target===welcome) closeWelcome(); });
+  $('#intvSeg').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+    [...$('#intvSeg').children].forEach(x=>x.classList.toggle('on',x===b)); });
+  $('#useDemo').addEventListener('click', ()=>{
+    CFG.url=''; saveCfg(); closeModal(); startPolling(); loadDemo(); $('#srcText').textContent='Demo data';
+  });
+  $('#saveBtn').addEventListener('click', ()=>{
+    CFG.url = $('#urlInput').value.trim();
+    CFG.dateCol = $('#dateCol').value.trim();
+    CFG.valCol = $('#valCol').value.trim();
+    CFG.metric = $('#metricInput').value.trim();
+    CFG.agg = $('#aggSel').value;
+    CFG.unitPrice = parseFloat($('#priceInput').value) || 0;
+    CFG.periods = $('#periodsInput').value;
+    CFG.goalAmount = parseFloat($('#goalInput').value) || 0;
+    CFG.goalPer = $('#goalPerSel').value;
+    CFG.sym = ($('#symInput').value.trim()||'$REV').toUpperCase();
+    const on = $('#intvSeg').querySelector('.on'); CFG.intv = on? +on.dataset.s : 15;
+    saveCfg(); closeModal(); lastSig=null; startPolling(); fetchData(true);
+  });
+
+  $('#refreshBtn').addEventListener('click', ()=>fetchData(true));
+
+  // ---------- polling ----------
+  function startPolling(){
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(()=>{ if (!document.hidden) fetchData(false); }, Math.max(5,CFG.intv)*1000);
+  }
+  document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) fetchData(false); });
+
+  // ---------- resize ----------
+  let rz; window.addEventListener('resize', ()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if (RAW.length) render(true); }, 120); });
+
+  // ---------- boot ----------
+  applyTheme();
+  updateSoundIcon();
+  setupCrosshair();
+  $('#intvText').textContent = CFG.intv>=60 ? (CFG.intv/60)+'m' : CFG.intv+'s';
+  startPolling();
+  fetchData(true);
+  // show the welcome/instructions the first time (or whenever no sheet is connected yet)
+  let seenWelcome = false; try { seenWelcome = !!localStorage.getItem('revterm_seen'); } catch(e){}
+  if (!seenWelcome) openWelcome();
+})();
+</script>
+</body>
+</html>
