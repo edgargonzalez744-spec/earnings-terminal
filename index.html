@@ -173,6 +173,8 @@
   #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; display: none; }
   .insight-grid { margin: 0 !important; padding: 16px; }
   .insight-grid .kpi { background: var(--panel-2); }
+  .undated-line { font-size: 11.5px; color: var(--accent); font-family: var(--mono); letter-spacing: .01em; }
+  .undated-line b { font-weight: 700; }
 
   .chart-wrap { position: relative; height: 300px; margin-top: 4px; }
   @media (max-width: 640px){ .chart-wrap { height: 230px; } }
@@ -329,6 +331,7 @@
         <div class="hero-meta">
           <span class="change up" id="heroChange"><span class="arw">▲</span><span id="heroChangeVal">0</span><span id="heroChangePct">(0%)</span></span>
           <span class="change-sub" id="heroSub">vs previous period</span>
+          <span class="undated-line hidden" id="undatedLine"></span>
         </div>
       </div>
       <div class="goal-strip hidden" id="goalStrip">
@@ -709,12 +712,13 @@
 
       // Units per DAY, straight from the sheet's Date Worked column. This is the source of
       // truth for today / yesterday / this period — no dependence on the app being open.
-      const byDay = new Map();
-      if (tui >= 0 && dwi >= 0){
+      const byDay = new Map(); let undatedUnits = 0;
+      if (tui >= 0){
         for (const r of body){
-          const raw = String(r[dwi]||'').trim(); if (!raw) continue;
-          const dt = parseDate(raw); if (!dt) continue;
           const u = toNumber(r[tui]); if (isNaN(u) || !u) continue;
+          const raw = dwi>=0 ? String(r[dwi]||'').trim() : '';
+          const dt = raw ? parseDate(raw) : null;
+          if (!dt){ undatedUnits += u; continue; }          // units with no Date Worked — flagged below
           const k = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
           byDay.set(k, (byDay.get(k)||0) + u);
         }
@@ -776,7 +780,7 @@
                     avgPerPeriod: totalEarnings/nP, nPeriods: series.length,
                     bestVal, bestLabel, bestMonthVal, bestMonthLabel, membersSpark,
                     currentLabel: cpLabel, currentVal: liveUnits*price, currentUnits: liveUnits,
-                    todayVal: todayUnits*price, yesterdayVal: yesterdayUnits*price, streak,
+                    todayVal: todayUnits*price, yesterdayVal: yesterdayUnits*price, streak, undatedUnits,
                     prevMonthKey, thisMonthVal, lastMonthVal, lastPeriodVal,
                     daysElapsedPeriod, daysTotalPeriod, dayOfMonth: cd, daysInMonth,
                     runRateAnnual, momentumPct } }
@@ -916,6 +920,11 @@
       const rangeName = rangeNames[RANGE] || 'all time';
       const memPart = T.hasSheet ? ` · ${T.members.toLocaleString()} members` : '';
       $('#heroSub').innerHTML = `<b>${vUnits.toLocaleString()} units</b> · ${rangeName}${memPart}`;
+      // warn about units that have no Date Worked — they can't be counted
+      const ud = $('#undatedLine');
+      if ((T.undatedUnits||0) > 0){ ud.classList.remove('hidden');
+        ud.innerHTML = `⚠︎ <b>${T.undatedUnits} units (${money(T.undatedUnits*(T.unitPrice||1),'full')})</b> have no Date Worked — add a date to count them`; }
+      else ud.classList.add('hidden');
     } else {
       animateVal('big', M.latest, $('#heroBig'), v=>fmtMoney(v));
       chEl.className = 'change ' + (up?'up':'down');
