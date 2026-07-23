@@ -707,13 +707,27 @@
       const cpEnd = cd <= 15 ? new Date(cy, cmo, 15) : new Date(cy, cmo+1, 0);
       const cpLabel = pad2(cpStart.getMonth()+1)+'/'+pad2(cpStart.getDate())+'–'+pad2(cpEnd.getMonth()+1)+'/'+pad2(cpEnd.getDate());
 
-      // live current-period units = the whole Total Units column (you erase it each period,
-      // so whatever's in it now IS the current period — regardless of each row's Date Worked)
+      // Units per DAY, straight from the sheet's Date Worked column. This is the source of
+      // truth for today / yesterday / this period — no dependence on the app being open.
+      const byDay = new Map();
+      if (tui >= 0 && dwi >= 0){
+        for (const r of body){
+          const raw = String(r[dwi]||'').trim(); if (!raw) continue;
+          const dt = parseDate(raw); if (!dt) continue;
+          const u = toNumber(r[tui]); if (isNaN(u) || !u) continue;
+          const k = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+          byDay.set(k, (byDay.get(k)||0) + u);
+        }
+      }
       let liveUnits = 0;
-      if (tui >= 0){ for (const r of body){ const u = toNumber(r[tui]); if (!isNaN(u)) liveUnits += u; } }
+      for (const [k,u] of byDay){ if (k >= cpStart.getTime() && k <= cpEnd.getTime()) liveUnits += u; }
+      const todayUnits     = byDay.get(new Date(cy,cmo,cd).getTime())   || 0;
+      const yesterdayUnits = byDay.get(new Date(cy,cmo,cd-1).getTime()) || 0;
+      let streak = 0;
+      { let d = new Date(cy, cmo, todayUnits>0 ? cd : cd-1);
+        while ((byDay.get(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime())||0) > 0){ streak++; d.setDate(d.getDate()-1); } }
 
-      // previous calendar month (for the 30D = last-month view). Yesterday is handled
-      // by a daily snapshot in applyData(), not from the sheet.
+      // previous calendar month (for the 30D = last-month view)
       const pm = new Date(cy, cmo-1, 1);
       const prevMonthKey = pm.getFullYear()+'-'+pm.getMonth();
 
@@ -762,6 +776,7 @@
                     avgPerPeriod: totalEarnings/nP, nPeriods: series.length,
                     bestVal, bestLabel, bestMonthVal, bestMonthLabel, membersSpark,
                     currentLabel: cpLabel, currentVal: liveUnits*price, currentUnits: liveUnits,
+                    todayVal: todayUnits*price, yesterdayVal: yesterdayUnits*price, streak,
                     prevMonthKey, thisMonthVal, lastMonthVal, lastPeriodVal,
                     daysElapsedPeriod, daysTotalPeriod, dayOfMonth: cd, daysInMonth,
                     runRateAnnual, momentumPct } }
@@ -1271,16 +1286,15 @@
     if (meta) META = meta;
     if (META.trackers){
       const T = META.trackers;
-      const snap = dailySnapshot(T.currentVal || 0);
       const now = new Date(), yd = new Date(now.getFullYear(), now.getMonth(), now.getDate()-1);
       const mk = d => d.getFullYear()+'-'+d.getMonth();
-      T.todayVal = snap.todayVal; T.yesterdayVal = snap.yesterdayVal; T.streak = snap.streak;
-      T.todayPoint = { label:'Today', value: snap.todayVal, date: now, monthKey: mk(now), live:true };
-      T.yesterdayPoint = { label:'Yesterday', value: snap.yesterdayVal, date: yd, monthKey: mk(yd), live:false };
+      // today / yesterday / streak now come straight from the sheet's dates (set in normalize)
+      T.todayPoint = { label:'Today', value: T.todayVal||0, date: now, monthKey: mk(now), live:true };
+      T.yesterdayPoint = { label:'Yesterday', value: T.yesterdayVal||0, date: yd, monthKey: mk(yd), live:false };
       const cv = T.currentVal || 0;
       const grew = lastCurrentVal != null && cv > lastCurrentVal + 0.001;
       const gs = goalState(T);
-      const events = checkMilestones({ total: T.totalEarnings, todayVal: snap.todayVal, yesterdayVal: snap.yesterdayVal, goalHit: gs.hit, goalKey: gs.key });
+      const events = checkMilestones({ total: T.totalEarnings, todayVal: T.todayVal||0, yesterdayVal: T.yesterdayVal||0, goalHit: gs.hit, goalKey: gs.key });
       if (events.length) events.forEach(celebrate);   // confetti + jackpot sound + toast
       else if (grew) chaChing();                        // normal cha-ching on new units
       lastCurrentVal = cv;
