@@ -331,6 +331,7 @@
         <div class="hero-meta">
           <span class="change up" id="heroChange"><span class="arw">▲</span><span id="heroChangeVal">0</span><span id="heroChangePct">(0%)</span></span>
           <span class="change-sub" id="heroSub">vs previous period</span>
+          <span class="undated-line hidden" id="teamLine"></span>
           <span class="undated-line hidden" id="undatedLine"></span>
         </div>
       </div>
@@ -481,6 +482,16 @@
             <b>Update the last line's number</b> after each audit, and add a new line when a new pay period closes.
           </div>
         </div>
+        <div class="field">
+          <label class="label" for="teamInput">Team members (optional) — tab name: $ per unit</label>
+          <textarea id="teamInput" rows="3" spellcheck="false" placeholder="Maria: 1&#10;Andre: 0.5"></textarea>
+          <div class="help">
+            Earn an override on people on your team. Add <b>one line per member</b> — the exact
+            <b>name of their tab</b> in this same spreadsheet, then <b>: $ per unit</b> you make on their units
+            (e.g. <span class="mono">Maria: 1</span>). Each tab needs the same <b>Date Worked</b> + <b>Total Units</b> columns.
+            Add as many as you like. Leave blank if you have no team.
+          </div>
+        </div>
       </div>
       <div class="modal-foot">
         <button class="btn ghost" id="useDemo">Use demo data</button>
@@ -503,11 +514,14 @@
           A live dashboard that turns a <b style="color:var(--text)">Google Sheet</b> into a pay-period earnings tracker — styled like a stock ticker. Right now it's showing <b style="color:var(--text)">sample data</b>. Here's how to make it yours:
         </p>
         <ol class="steps">
-          <li><b>Connect your Google Sheet.</b> Click the <b>⚙ gear</b> and paste your sheet's link. In Google Sheets first do <b>Share → General access → “Anyone with the link” (Viewer)</b>. Your sheet needs a <b>date</b> column and a <b>“Total Units”</b> (number) column.</li>
-          <li><b>Set your rate.</b> In Settings, enter <b>$ per unit</b> (what each unit is worth).</li>
-          <li><b>Enter your past pay periods.</b> In the <b>Pay periods</b> box, add one line per period — <span class="mono">MM/DD-MM/DD: units</span> — using your audited totals. These are frozen history.</li>
-          <li><b>The current period tracks itself.</b> It auto-detects today's period (1st–15th / 16th–end) and sums your sheet's <b>Total Units</b> column live. Clear that column each new period; on the last day the app reminds you to lock the number in first.</li>
-          <li><b>Change the view.</b> The <b>Today / 15D / 30D / ALL</b> tabs re-window every number and the chart.</li>
+          <li><b>Connect your Google Sheet.</b> Click the <b>⚙ gear</b> and paste your sheet's link. In Google Sheets first do <b>Share → General access → “Anyone with the link” (Viewer)</b>. Your sheet needs a <b>date</b> column (e.g. “Date Worked”) and a <b>“Total Units”</b> (number) column.</li>
+          <li><b>Set your rate.</b> In Settings, enter <b>$ per unit</b> — what each unit is worth. Every dollar figure is built from this.</li>
+          <li><b>It tracks itself from your dates.</b> Today, Yesterday, and the current pay period (1st–15th / 16th–end) are read straight from your sheet's date column — no clearing or manual entry. Add a unit dated today and it climbs into <b>Today</b> on the next refresh.</li>
+          <li><b>(Optional) Add past pay periods.</b> In the <b>Pay periods</b> box, one line per period — <span class="mono">MM/DD-MM/DD: units</span> — using your audited totals. These become frozen history for the 15D / 30D views.</li>
+          <li><b>Change the view.</b> The <b>Yesterday · Today · 15D · 30D · ALL</b> tabs re-window every number and the chart. 15D = your last pay period, 30D = last full month. Records like <b>Best month</b> and <b>Avg</b> always stay all-time.</li>
+          <li><b>(Optional) Add your team.</b> If you earn an override on other people's units, add each one in the <b>Team members</b> box — their <b>tab name</b> in this spreadsheet, then <span class="mono">: $ per unit</span>. You'll get a discreet <b>Team bonus</b> and a <b>Grand total</b> (you + team). Add as many as you like.</li>
+          <li><b>(Optional) Set a goal.</b> Add a monthly or per-period goal in Settings to get a progress bar, pace, and streaks.</li>
+          <li><b>💰 Sound on new units.</b> When new units come in you'll hear a cha-ching. Browsers keep sound off until you interact — <b>tap the screen once</b> (or the <b>🔊</b> icon) to turn it on.</li>
         </ol>
         <p style="color:var(--muted-2);font-size:11.5px;line-height:1.55;margin:0">
           🔒 Your settings are saved <b>only in this browser</b> — nothing is uploaded or shared. To keep it handy, bookmark it or “Add to Home Screen”.
@@ -576,12 +590,13 @@
   // so the demo looks alive; they're auto-dropped once a real sheet is connected.
   const SAMPLE_PERIODS = '01/01-01/15: 120\n01/16-01/31: 165\n02/01-02/15: 140\n02/16-02/28: 210\n03/01-03/15: 255\n03/16-03/31: 300';
   const DEFAULT_CFG = {
-    v:1,
+    v:2,
     url:'',                       // no sheet connected yet
     dateCol:'Date Worked', valCol:'Total Units', agg:'sum',
     profile:'nourish', unitPrice:1,
     metric:'Earnings', sym:'EARN', intv:15,
-    periods: SAMPLE_PERIODS
+    periods: SAMPLE_PERIODS,
+    team:''                       // optional team members: one per line "TabName: $ per unit"
   };
   const CFG = loadCfg();
   let RAW = [];            // [{label, value, date}]
@@ -597,7 +612,7 @@
     // Saved settings from an older version would otherwise pin the old layout —
     // if the version doesn't match, keep only the personal theme choice.
     if (c && c.v !== DEFAULT_CFG.v){ c = { theme: c.theme }; }
-    const base = { v:0, url:'', dateCol:'', valCol:'', agg:'auto', profile:'', unitPrice:0, metric:'', sym:'$REV', intv:15, theme:'', periods:'', sound:true, goalAmount:0, goalPer:'month' };
+    const base = { v:0, url:'', dateCol:'', valCol:'', agg:'auto', profile:'', unitPrice:0, metric:'', sym:'$REV', intv:15, theme:'', periods:'', sound:true, goalAmount:0, goalPer:'month', team:'' };
     return Object.assign(base, DEFAULT_CFG, c||{});
   }
   function saveCfg(){ localStorage.setItem('revterm', JSON.stringify(CFG)); }
@@ -920,6 +935,11 @@
       const rangeName = rangeNames[RANGE] || 'all time';
       const memPart = T.hasSheet ? ` · ${T.members.toLocaleString()} members` : '';
       $('#heroSub').innerHTML = `<b>${vUnits.toLocaleString()} units</b> · ${rangeName}${memPart}`;
+      // subtle team line — override earnings from other tabs, anchored to this pay period
+      const tl = $('#teamLine');
+      if (T.teamMembers && T.teamMembers.length){ tl.classList.remove('hidden');
+        tl.innerHTML = `Team today <b>＋${money(T.teamTodayEarnings||0,'full')}</b> · this period ${money(T.teamPeriodEarnings||0,'full')}`; }
+      else tl.classList.add('hidden');
       // warn about units that have no Date Worked — they can't be counted
       const ud = $('#undatedLine');
       if ((T.undatedUnits||0) > 0){ ud.classList.remove('hidden');
@@ -943,7 +963,7 @@
     // table (windowed)
     renderTable(M, data);
     // tape
-    renderTape(M);
+    renderTape(M, T ? metrics(RAW) : M);
     // chart
     drawMain(M);
 
@@ -992,26 +1012,33 @@
     const T = META.trackers;
     if (T){
       view = view || RAW;
-      // best period + best month WITHIN the selected range
+      // records & averages are ALL-TIME — a "best month" inside a one-day window is meaningless
+      const hist = RAW;
       let vBestVal = 0, vBestLabel = '—';
-      for (const p of view){ if (p.value > vBestVal){ vBestVal = p.value; vBestLabel = p.label; } }
+      for (const p of hist){ if (p.value > vBestVal){ vBestVal = p.value; vBestLabel = p.label; } }
       const vMonths = new Map();
-      for (const p of view){ let m = vMonths.get(p.monthKey); if (!m){ m = { date:p.date, val:0 }; vMonths.set(p.monthKey, m); } m.val += p.value; }
+      for (const p of hist){ let m = vMonths.get(p.monthKey); if (!m){ m = { date:p.date, val:0 }; vMonths.set(p.monthKey, m); } m.val += p.value; }
       let vbmV = 0, vbmL = '—';
       for (const m of vMonths.values()){ if (m.val > vbmV){ vbmV = m.val; vbmL = m.date.toLocaleDateString('en-US',{month:'short',year:'numeric'}); } }
-      const vAvg = view.length ? view.reduce((s,p)=> s+p.value, 0) / view.length : 0;
+      const vAvg = hist.length ? hist.reduce((s,p)=> s+p.value, 0) / hist.length : 0;
       cards = [
         { label:'Members', val: T.hasSheet ? fmtMoney(T.members,'full') : '—',
           delta: T.hasSheet ? (T.newMembers ? `+${T.newMembers} on ${T.newDate}` : 'total rows') : 'connect a sheet', cls: T.newMembers>0?'up':'flat', spark: T.hasSheet, series: T.membersSpark },
         { label:'This period (live)', val: T.hasSheet ? money(T.currentVal,'full') : '—',
           delta: T.hasSheet ? T.currentLabel : 'connect a sheet', cls:'up', spark:false, sub: T.hasSheet ? 'from sheet' : 'not connected' },
         { label:'Best month', val: money(vbmV,'full'),
-          delta: vbmL, cls:'flat', spark:false, sub:'high' },
+          delta: vbmL, cls:'flat', spark:false, sub:'all-time high' },
         { label:'Best pay period', val: money(vBestVal,'full'),
-          delta: vBestLabel, cls:'flat', spark:false, sub:'high' },
+          delta: vBestLabel, cls:'flat', spark:false, sub:'all-time high' },
         { label:'Avg / period', val: money(vAvg,'full'),
-          delta: `over ${view.length} period${view.length===1?'':'s'}`, cls:'flat', spark:true, series: view.map(d=>d.value) },
+          delta: `over ${hist.length} period${hist.length===1?'':'s'}`, cls:'flat', spark:true, series: hist.map(d=>d.value) },
       ];
+      if (T.teamMembers && T.teamMembers.length){
+        cards.push({ label:'Team bonus', val: money(T.teamPeriodEarnings||0,'full'),
+          delta:`＋${money(T.teamTodayEarnings||0,'full')} today`, cls: (T.teamTodayEarnings||0)>0?'up':'flat', spark:false, sub:'this period' });
+        cards.push({ label:'Grand total', val: money((T.currentVal||0)+(T.teamPeriodEarnings||0),'full'),
+          delta:'you + team', cls:'up', spark:false, sub:'this period' });
+      }
     } else {
     cards = [
       { label:'Total ' + noun, val:money(M.total,'full'),
@@ -1058,14 +1085,17 @@
     });
   }
 
-  function renderTape(M){
+  // M = selected range · A = all-time (averages/records/trend read all-time, so a
+  // one-day window doesn't zero them out)
+  function renderTape(M, A){
+    A = A || M;
     const items = [
       ['LATEST', money(M.latest), M.change, M.pct],
       ['TOTAL', money(M.total,'full'), 0, null],
-      ['AVG', money(M.avg), M.latest-M.avg, null],
-      ['PEAK', money(M.peak), 0, null],
-      ['GROWTH', (M.growth>=0?'+':'−')+Math.abs(M.growth).toFixed(1)+'%', M.growth, null],
-      ['RUN-RATE', money(M.tailAvg*M.n), 0, null],
+      ['AVG', money(A.avg), 0, null],
+      ['PEAK', money(A.peak), 0, null],
+      ['GROWTH', (A.growth>=0?'+':'−')+Math.abs(A.growth).toFixed(1)+'%', A.growth, null],
+      ['RUN-RATE', money(A.tailAvg*A.n), 0, null],
     ];
     const one = items.map(([s,v,c,p])=>{
       const cls = c>0?'up':(c<0?'down':'flat');
@@ -1227,6 +1257,65 @@
     const btn = b.querySelector('button'); if (btn) btn.addEventListener('click', ()=>openModal());
   }
 
+  // ---------- team members (optional) ----------
+  // Each line of CFG.team is "TabName: $ per unit". A team member is another TAB in the
+  // same spreadsheet with the same Date Worked + Total Units columns; you earn their units
+  // × your rate. Computed straight from that tab's dates — no background service needed.
+  function parseTeam(str){
+    if (!str) return [];
+    const out = [];
+    for (let line of String(str).split(/\r?\n/)){
+      line = line.trim(); if (!line || line[0]==='#') continue;
+      const m = line.match(/^(.+?)\s*[:=]\s*\$?([\d.]+)/);
+      if (m) out.push({ tab: m[1].trim(), rate: parseFloat(m[2])||0 });
+    }
+    return out;
+  }
+  function teamCsvUrl(tab){
+    const id = (String(CFG.url).match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)||[])[1];
+    return id ? ('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(tab)) : '';
+  }
+  // units bucketed by calendar day from a tab's Date Worked + Total Units columns
+  function unitsByDate(rows){
+    const out = { byDay:new Map(), total:0 };
+    if (!rows.length) return out;
+    const h = rows[0].map(x => String(x).trim().replace(/\s+/g,' ').toLowerCase());
+    let ti = h.findIndex(x => x === 'total units'); if (ti<0) ti = h.findIndex(x => x.includes('total') && x.includes('unit'));
+    let di = h.findIndex(x => x.includes('date') && x.includes('work')); if (di<0) di = h.findIndex(x => x.includes('date'));
+    if (ti < 0) return out;
+    for (const r of rows.slice(1)){
+      const u = toNumber(r[ti]); if (isNaN(u) || !u) continue;
+      out.total += u;
+      const raw = di>=0 ? String(r[di]||'').trim() : '';
+      const dt = raw ? parseDate(raw) : null; if (!dt) continue;
+      const k = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+      out.byDay.set(k, (out.byDay.get(k)||0) + u);
+    }
+    return out;
+  }
+  async function fetchTeam(){
+    const list = parseTeam(CFG.team);
+    if (!list.length || !CFG.url) return { members:[], todayEarn:0, periodEarn:0, totalEarn:0 };
+    const now = new Date(), cy = now.getFullYear(), cmo = now.getMonth(), cd = now.getDate();
+    const cpStart = new Date(cy, cmo, cd<=15?1:16).getTime();
+    const cpEnd   = (cd<=15 ? new Date(cy,cmo,15) : new Date(cy,cmo+1,0)).getTime();
+    const todayK  = new Date(cy, cmo, cd).getTime();
+    let todayEarn = 0, periodEarn = 0, totalEarn = 0; const members = [];
+    await Promise.all(list.map(async m => {
+      try {
+        const url = teamCsvUrl(m.tab); if (!url) throw 0;
+        const t = await (await fetch(url, { cache:'no-store' })).text();
+        if (/<html|<!DOCTYPE/i.test(t.slice(0,200))) throw 0;
+        const { byDay, total } = unitsByDate(parseCSV(t));
+        const today = byDay.get(todayK) || 0;
+        let period = 0; for (const [k,u] of byDay){ if (k>=cpStart && k<=cpEnd) period += u; }
+        todayEarn += today*m.rate; periodEarn += period*m.rate; totalEarn += total*m.rate;
+        members.push({ tab:m.tab, rate:m.rate, todayUnits:today, periodUnits:period, totalUnits:total });
+      } catch(e){ members.push({ tab:m.tab, rate:m.rate, err:true, todayUnits:0, periodUnits:0, totalUnits:0 }); }
+    }));
+    return { members, todayEarn, periodEarn, totalEarn };
+  }
+
   async function fetchData(manual){
     const btn = $('#refreshBtn'); if (manual){ btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
     if (!CFG.url){
@@ -1247,6 +1336,14 @@
       const rows = parseCSV(text);
       const parsed = normalize(rows);
       if (!parsed.data.length) throw new Error('empty');
+      if (parsed.meta.trackers){
+        try {
+          const tm = await fetchTeam();
+          const T = parsed.meta.trackers;
+          T.teamMembers = tm.members; T.teamTodayEarnings = tm.todayEarn;
+          T.teamPeriodEarnings = tm.periodEarn; T.teamTotalEarnings = tm.totalEarn;
+        } catch(e){}
+      }
       applyData(parsed.data, parsed.meta);
       setBanner('');
       markLive(true);
@@ -1327,9 +1424,29 @@
   }
 
   // ---------- cha-ching (synthesized, no audio file) ----------
-  let _ac;
+  let _ac, _audioReady=false;
   function audioCtx(){ if (!_ac) _ac = new (window.AudioContext||window.webkitAudioContext)(); if (_ac.state==='suspended') _ac.resume(); return _ac; }
-  document.addEventListener('click', ()=>{ try { audioCtx(); } catch(e){} }, { once:true });
+  // Browsers block audio until the user interacts with the page, and iOS in particular
+  // won't unlock unless an actual sound is played *during* the gesture. So on the first
+  // few taps/clicks/keys we resume the context AND fire a silent 1-sample buffer through
+  // it — that reliably unlocks sound on desktop and iOS Safari. (This is why sound didn't
+  // play for someone before: the context was created outside a gesture and stayed muted.)
+  function unlockAudio(){
+    try {
+      const ctx = audioCtx();
+      const b = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource(); src.buffer = b;
+      src.connect(ctx.destination); src.start(0);
+      if (ctx.state === 'running') _audioReady = true;
+    } catch(e){}
+  }
+  ['pointerdown','touchend','click','keydown'].forEach(ev =>
+    document.addEventListener(ev, ()=>{ if (!_audioReady) unlockAudio(); }, { passive:true }));
+  // iOS suspends the context when the tab is backgrounded — wake it when we come back so
+  // a cha-ching that lands right after refocus still plays.
+  document.addEventListener('visibilitychange', ()=>{
+    if (!document.hidden && _ac && _ac.state==='suspended') { try { _ac.resume(); } catch(e){} }
+  });
   function bell(ctx, out, t, freq, gain, decay){
     const parts=[1,2.76,5.40,8.93], pg=[1,0.6,0.33,0.18];
     parts.forEach((r,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain();
@@ -1523,6 +1640,7 @@
     $('#aggSel').value = CFG.agg||'auto';
     $('#priceInput').value = CFG.unitPrice||'';
     $('#periodsInput').value = CFG.periods||'';
+    $('#teamInput').value = CFG.team||'';
     $('#goalInput').value = CFG.goalAmount||'';
     $('#goalPerSel').value = CFG.goalPer||'month';
     $('#symInput').value = CFG.sym||'';
@@ -1542,7 +1660,9 @@
   function closeWelcome(){ welcome.classList.add('hidden'); try{ localStorage.setItem('revterm_seen','1'); }catch(e){} }
   $('#helpBtn').addEventListener('click', openWelcome);
   $('#closeWelcome').addEventListener('click', closeWelcome);
-  $('#welcomeGo').addEventListener('click', closeWelcome);
+  $('#welcomeGo').addEventListener('click', ()=>{ closeWelcome();
+    // this click is a user gesture → unlock + play a cha-ching so they hear sound works
+    unlockAudio(); if (CFG.sound !== false) setTimeout(chaChing, 60); });
   $('#welcomeSettings').addEventListener('click', ()=>{ closeWelcome(); openModal(); });
   welcome.addEventListener('click', e=>{ if (e.target===welcome) closeWelcome(); });
   $('#intvSeg').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
@@ -1558,6 +1678,7 @@
     CFG.agg = $('#aggSel').value;
     CFG.unitPrice = parseFloat($('#priceInput').value) || 0;
     CFG.periods = $('#periodsInput').value;
+    CFG.team = $('#teamInput').value.trim();
     CFG.goalAmount = parseFloat($('#goalInput').value) || 0;
     CFG.goalPer = $('#goalPerSel').value;
     CFG.sym = ($('#symInput').value.trim()||'$REV').toUpperCase();
